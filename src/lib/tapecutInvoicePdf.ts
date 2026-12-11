@@ -4,6 +4,8 @@ import QRCode from "qrcode";
 
 export const TAPECUT_UPI_ID = "manasnegi261-2@oksbi";
 export const TAPECUT_EMAIL = "workplace4568@gmail.com";
+export const TAPECUT_CONTACT_PHONE = "+91 79831 15325";
+export const TAPECUT_SITE_URL = "https://tapecut.info";
 export const TAPECUT_PUBLIC_ORIGIN = "https://demos-one-livid.vercel.app";
 
 export const SERVICE_TIERS = [
@@ -155,128 +157,66 @@ export async function generateUpiQrDataUrl(upiLink: string): Promise<string> {
   });
 }
 
+// Post-payment Gmail message — strictly includes ONLY https://tapecut.info
 export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
   const client = payload.clientName.trim() || "Client";
-  const payLink = buildPayBridgeUrl(payload);
+  const isAdvanceOnly =
+    payload.mode === "advance_invoice" || payload.mode === "advance_receipt";
 
-  let subject = "";
-  let bodyLines: string[] = [];
+  const subject = isAdvanceOnly
+    ? `Payment Confirmed (${payload.invoiceNumber}) — 50% Advance Received | Tapecut Studios`
+    : `Payment Confirmed (${payload.invoiceNumber}) — Full Settlement Received | Tapecut Studios`;
 
-  if (payload.mode === "advance_invoice") {
-    subject = `Invoice ${payload.invoiceNumber} — 50% Advance Payment | Tapecut Studios`;
-    bodyLines = [
-      `Hi ${client},`,
-      ``,
-      `Thank you for partnering with Tapecut Studios. Please find attached your official invoice (${payload.invoiceNumber}) for ${payload.serviceLabel}.`,
-      ``,
-      `Billing Summary:`,
-      `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
-      `• 50% Advance Due Now: ${formatInr(payload.currentAmount)}`,
-      `• Remaining 50% Balance (Due on Completion): ${formatInr(payload.remainingAmount)}`,
-      ``,
-      `Quick UPI Payment Link (Mobile & QR):`,
-      payLink,
-      ``,
-      `You can also scan the UPI QR code directly inside the attached PDF.`,
-      ``,
-      `Once completed, simply reply with a screenshot or UTR reference and we will share your official payment receipt and kick off production immediately.`,
-      ``,
-      `Best regards,`,
-      `Tapecut Studios`,
-      `tapecut.info | ${TAPECUT_EMAIL}`,
-    ];
-  } else if (payload.mode === "final_invoice") {
-    subject = `Final Invoice ${payload.invoiceNumber} — Remaining 50% Balance | Tapecut Studios`;
-    bodyLines = [
-      `Hi ${client},`,
-      ``,
-      `Your project (${payload.serviceLabel}) is ready for final handover and live deployment. Please find attached your final balance invoice (${payload.invoiceNumber}).`,
-      ``,
-      `Settlement Summary:`,
-      `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
-      `• Advance Already Received (50%): ${formatInr(payload.remainingAmount)}`,
-      `• Final 50% Balance Due Now: ${formatInr(payload.currentAmount)}`,
-      ``,
-      `Quick UPI Payment Link (Mobile & QR):`,
-      payLink,
-      ``,
-      `You can also scan the UPI QR code directly inside the attached PDF.`,
-      ``,
-      `Upon settlement, we will share your Paid-in-Full Receipt and complete live deployment.`,
-      ``,
-      `Best regards,`,
-      `Tapecut Studios`,
-      `tapecut.info | ${TAPECUT_EMAIL}`,
-    ];
-  } else if (payload.mode === "full_invoice") {
-    subject = `Invoice ${payload.invoiceNumber} — Full Project Settlement (100%) | Tapecut Studios`;
-    bodyLines = [
-      `Hi ${client},`,
-      ``,
-      `Thank you for partnering with Tapecut Studios. Please find attached your official invoice (${payload.invoiceNumber}) for ${payload.serviceLabel}.`,
-      ``,
-      `Billing Summary:`,
-      `• Total Project Fee (100% Settlement): ${formatInr(payload.totalAmount)}`,
-      `• Balance Remaining After Payment: INR 0.00`,
-      ``,
-      `Quick UPI Payment Link (Mobile & QR):`,
-      payLink,
-      ``,
-      `You can also scan the UPI QR code directly inside the attached PDF.`,
-      ``,
-      `Once completed, please reply with a screenshot or UTR reference and we will immediately send your official Paid-in-Full Receipt.`,
-      ``,
-      `Best regards,`,
-      `Tapecut Studios`,
-      `tapecut.info | ${TAPECUT_EMAIL}`,
-    ];
-  } else if (payload.mode === "advance_receipt") {
-    subject = `Payment Receipt ${payload.invoiceNumber} — 50% Advance Confirmed | Tapecut Studios`;
-    bodyLines = [
-      `Hi ${client},`,
-      ``,
-      `We have received your 50% advance payment for ${payload.serviceLabel}. Your official Paid Receipt (${payload.invoiceNumber}) is attached for your records.`,
-      ``,
-      `Payment Confirmation:`,
-      `• Status: PAID (50% Advance Confirmed)`,
-      `• Amount Received: ${formatInr(payload.currentAmount)}`,
-      `• Remaining Balance (Due on Handover): ${formatInr(payload.remainingAmount)}`,
-      `• Payment Mode: Direct UPI`,
-      ...(payload.utrReference?.trim()
-        ? [`• UTR / Reference: ${payload.utrReference.trim()}`]
-        : []),
-      `• Date: ${payload.issueDate}`,
-      ``,
-      `We are moving forward with your project and will keep you updated at every milestone.`,
-      ``,
-      `Best regards,`,
-      `Tapecut Studios`,
-      `tapecut.info | ${TAPECUT_EMAIL}`,
-    ];
-  } else {
-    subject = `Final Payment Receipt ${payload.invoiceNumber} — Paid in Full | Tapecut Studios`;
-    bodyLines = [
-      `Hi ${client},`,
-      ``,
-      `Thank you! We confirm full settlement for ${payload.serviceLabel}. Your official Paid-in-Full Receipt (${payload.invoiceNumber}) is attached.`,
-      ``,
-      `Final Receipt Summary:`,
-      `• Status: PAID IN FULL`,
-      `• Total Project Fee Settled: ${formatInr(payload.totalAmount)}`,
-      `• Balance Remaining: INR 0.00`,
-      `• Payment Mode: Direct UPI`,
-      ...(payload.utrReference?.trim()
-        ? [`• UTR / Reference: ${payload.utrReference.trim()}`]
-        : []),
-      `• Date: ${payload.issueDate}`,
-      ``,
-      `Thank you for trusting Tapecut Studios. Reach out anytime for future updates or support.`,
-      ``,
-      `Best regards,`,
-      `Tapecut Studios`,
-      `tapecut.info | ${TAPECUT_EMAIL}`,
-    ];
-  }
+  const bodyLines = isAdvanceOnly
+    ? [
+        `Hi ${client},`,
+        ``,
+        `Thank you for your payment! We confirm that we have received your 50% advance payment for ${payload.serviceLabel}. Please find your official payment invoice/receipt (${payload.invoiceNumber}) attached for your records.`,
+        ``,
+        `Payment Summary:`,
+        `• Reference No.: ${payload.invoiceNumber}`,
+        `• Status: PAID (50% Advance Confirmed)`,
+        `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
+        `• Amount Received: ${formatInr(payload.currentAmount)}`,
+        `• Remaining Balance (Due on Completion): ${formatInr(payload.remainingAmount)}`,
+        ...(payload.utrReference?.trim()
+          ? [`• UTR / Reference: ${payload.utrReference.trim()}`]
+          : []),
+        `• Date: ${payload.issueDate}`,
+        ``,
+        `Next Steps:`,
+        `Our team will contact you shortly to collect all the details, content, and preferences to put on your website so we can begin building right away.`,
+        ``,
+        `For any inquiries or project progress updates, feel free to contact us at ${TAPECUT_CONTACT_PHONE}.`,
+        ``,
+        `Best regards,`,
+        `Tapecut Studios`,
+        `${TAPECUT_SITE_URL}`,
+      ]
+    : [
+        `Hi ${client},`,
+        ``,
+        `Thank you for your payment! We confirm that we have received full payment for ${payload.serviceLabel}. Please find your official payment invoice/receipt (${payload.invoiceNumber}) attached for your records.`,
+        ``,
+        `Payment Summary:`,
+        `• Reference No.: ${payload.invoiceNumber}`,
+        `• Status: PAID IN FULL`,
+        `• Total Amount Received: ${formatInr(payload.totalAmount)}`,
+        `• Balance Remaining: INR 0.00`,
+        ...(payload.utrReference?.trim()
+          ? [`• UTR / Reference: ${payload.utrReference.trim()}`]
+          : []),
+        `• Date: ${payload.issueDate}`,
+        ``,
+        `Next Steps:`,
+        `Our team will contact you shortly to collect any remaining details for your website and coordinate your project delivery and updates.`,
+        ``,
+        `For any inquiries or project progress updates, feel free to contact us at ${TAPECUT_CONTACT_PHONE}.`,
+        ``,
+        `Best regards,`,
+        `Tapecut Studios`,
+        `${TAPECUT_SITE_URL}`,
+      ];
 
   const toParam = payload.clientEmail?.trim()
     ? `&to=${encodeURIComponent(payload.clientEmail.trim())}`
@@ -290,92 +230,55 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
   );
 }
 
+// Post-payment WhatsApp message — strictly includes ONLY https://tapecut.info
 export function buildWhatsAppDispatchUrl(payload: TapecutDocPayload): string {
   const client = payload.clientName.trim() || "there";
-  const payLink = buildPayBridgeUrl(payload);
   const phone = normalizeWhatsAppPhone(payload.clientPhone);
+  const isAdvanceOnly =
+    payload.mode === "advance_invoice" || payload.mode === "advance_receipt";
 
-  let lines: string[] = [];
-
-  if (payload.mode === "advance_invoice") {
-    lines = [
-      `Hi ${client},`,
-      ``,
-      `Sharing your official *Tapecut Studios* invoice (*${payload.invoiceNumber}*) for *${payload.serviceLabel}*.`,
-      ``,
-      `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
-      `• *50% Advance Due Now: ${formatInr(payload.currentAmount)}*`,
-      `• Remaining 50% on Handover: ${formatInr(payload.remainingAmount)}`,
-      ``,
-      `Pay quickly via UPI (Mobile & QR):`,
-      payLink,
-      ``,
-      `I am also attaching the PDF invoice here. Share a screenshot or UTR once done and we will send your Paid Receipt right away.`,
-    ];
-  } else if (payload.mode === "final_invoice") {
-    lines = [
-      `Hi ${client},`,
-      ``,
-      `Your project (*${payload.serviceLabel}*) is ready for handover! Sharing your final balance invoice (*${payload.invoiceNumber}*).`,
-      ``,
-      `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
-      `• Advance Already Paid (50%): ${formatInr(payload.remainingAmount)}`,
-      `• *Final 50% Balance Due Now: ${formatInr(payload.currentAmount)}*`,
-      ``,
-      `Pay quickly via UPI (Mobile & QR):`,
-      payLink,
-      ``,
-      `PDF invoice attached. Once settled, we will send your Paid-in-Full Receipt and complete live deployment.`,
-    ];
-  } else if (payload.mode === "full_invoice") {
-    lines = [
-      `Hi ${client},`,
-      ``,
-      `Sharing your official *Tapecut Studios* invoice (*${payload.invoiceNumber}*) for *${payload.serviceLabel}*.`,
-      ``,
-      `• *Full Settlement Amount (100%): ${formatInr(payload.totalAmount)}*`,
-      `• Balance Remaining After Payment: INR 0.00`,
-      ``,
-      `Pay quickly via UPI (Mobile & QR):`,
-      payLink,
-      ``,
-      `I am attaching the PDF invoice right here. Share a screenshot or UTR once completed and we will issue your official Paid-in-Full Receipt.`,
-    ];
-  } else if (payload.mode === "advance_receipt") {
-    lines = [
-      `Hi ${client},`,
-      ``,
-      `Confirmed! We have received your *50% advance payment* for *${payload.serviceLabel}*.`,
-      ``,
-      `• Receipt No.: *${payload.invoiceNumber}*`,
-      `• Status: *PAID (50% Advance)*`,
-      `• Amount Received: *${formatInr(payload.currentAmount)}*`,
-      `• Remaining Balance (on Handover): ${formatInr(payload.remainingAmount)}`,
-      ...(payload.utrReference?.trim()
-        ? [`• UTR / Ref: ${payload.utrReference.trim()}`]
-        : []),
-      `• Date: ${payload.issueDate}`,
-      ``,
-      `Attaching your official Paid Receipt PDF for your records. Thank you for partnering with *Tapecut Studios*!`,
-    ];
-  } else {
-    lines = [
-      `Hi ${client},`,
-      ``,
-      `Thank you! Confirming *full settlement* for *${payload.serviceLabel}*.`,
-      ``,
-      `• Receipt No.: *${payload.invoiceNumber}*`,
-      `• Status: *PAID IN FULL*`,
-      `• Total Settled: *${formatInr(payload.totalAmount)}*`,
-      `• Balance Due: INR 0.00`,
-      ...(payload.utrReference?.trim()
-        ? [`• UTR / Ref: ${payload.utrReference.trim()}`]
-        : []),
-      `• Date: ${payload.issueDate}`,
-      ``,
-      `Attaching your official Paid-in-Full Receipt PDF. Thank you for trusting *Tapecut Studios*!`,
-    ];
-  }
+  const lines = isAdvanceOnly
+    ? [
+        `Hi ${client},`,
+        ``,
+        `Thank you! We confirm that your *50% advance payment* for *${payload.serviceLabel}* has been received. Attaching your official *Tapecut Studios* invoice/receipt (*${payload.invoiceNumber}*) for your records.`,
+        ``,
+        `• Status: *PAID (50% Advance Confirmed)*`,
+        `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
+        `• Amount Received: *${formatInr(payload.currentAmount)}*`,
+        `• Remaining 50% (on Completion): ${formatInr(payload.remainingAmount)}`,
+        ...(payload.utrReference?.trim()
+          ? [`• UTR / Ref: ${payload.utrReference.trim()}`]
+          : []),
+        `• Date: ${payload.issueDate}`,
+        ``,
+        `Our team will contact you shortly to ask for the details and content to put on your website.`,
+        ``,
+        `For any inquiry or progress updates, contact us at *${TAPECUT_CONTACT_PHONE}*.`,
+        ``,
+        `Tapecut Studios`,
+        `${TAPECUT_SITE_URL}`,
+      ]
+    : [
+        `Hi ${client},`,
+        ``,
+        `Thank you! We confirm that your *full payment* for *${payload.serviceLabel}* has been received. Attaching your official *Tapecut Studios* invoice/receipt (*${payload.invoiceNumber}*) for your records.`,
+        ``,
+        `• Status: *PAID IN FULL*`,
+        `• Total Amount Received: *${formatInr(payload.totalAmount)}*`,
+        `• Balance Remaining: INR 0.00`,
+        ...(payload.utrReference?.trim()
+          ? [`• UTR / Ref: ${payload.utrReference.trim()}`]
+          : []),
+        `• Date: ${payload.issueDate}`,
+        ``,
+        `Our team will contact you shortly to gather any remaining details for your website and share progress updates.`,
+        ``,
+        `For any inquiry or progress updates, contact us at *${TAPECUT_CONTACT_PHONE}*.`,
+        ``,
+        `Tapecut Studios`,
+        `${TAPECUT_SITE_URL}`,
+      ];
 
   const base = phone ? `https://wa.me/${phone}` : `https://wa.me/`;
   return `${base}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -437,7 +340,7 @@ export async function downloadTapecutDocumentPdf(
   doc.setTextColor(136, 136, 136);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
-  doc.text(`Delhi, India  •  tapecut.info  •  ${TAPECUT_EMAIL}`, M + 40, 75);
+  doc.text(`Delhi, India  •  tapecut.info  •  ${TAPECUT_CONTACT_PHONE}`, M + 40, 75);
 
   doc.setTextColor(16, 185, 129);
   doc.setFont("helvetica", "bold");
@@ -777,7 +680,6 @@ export async function downloadTapecutDocumentPdf(
     doc.setFontSize(10.5);
     doc.text(formatInr(payload.currentAmount), infoX + 52, bottomTop + 114);
 
-    // Real HTTPS button inside PDF — works across Chrome, WhatsApp, Adobe & iOS
     const btnX = infoX;
     const btnY = bottomTop + 128;
     const btnW = 205;
@@ -810,9 +712,12 @@ export async function downloadTapecutDocumentPdf(
 
   doc.setTextColor(96, 96, 96);
   doc.setFontSize(8);
-  doc.text(`tapecut.info  •  ${TAPECUT_EMAIL}`, W / 2, 759, {
-    align: "center",
-  });
+  doc.text(
+    `tapecut.info  •  ${TAPECUT_CONTACT_PHONE}  •  ${TAPECUT_EMAIL}`,
+    W / 2,
+    759,
+    { align: "center" }
+  );
 
   const prefix = receipt ? "Receipt" : "Invoice";
   const safeClient = (payload.clientName || "Client")
