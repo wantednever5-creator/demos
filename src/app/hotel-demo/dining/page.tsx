@@ -13,6 +13,7 @@ import {
   Utensils,
 } from "lucide-react";
 import CinematicReel from "@/components/hotel-demo/CinematicReel";
+import PageCinemaHeader from "@/components/hotel-demo/PageCinemaHeader";
 import {
   CinemaScene,
   DINING_VENUES,
@@ -59,36 +60,17 @@ export default function HotelDiningAndSpaPage() {
 
   return (
     <div className="bg-[#FAF8F5] text-[#1A1816] pb-24">
-      {/* Dark Obsidian Editorial Header */}
-      <section className="bg-[#12110F] text-[#FAF8F5] border-b border-[#AD8B3A]/30 py-14 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <div className="flex items-center gap-3">
-            <span className="w-8 h-[1px] bg-[#D4AF63]" />
-            <span className="text-[10px] uppercase tracking-[0.28em] font-semibold text-[#E5C987]">
-              Culinary & Wellness • {HOTEL_BRAND.name}
-            </span>
-          </div>
-          <h1
-            className="text-3xl sm:text-5xl lg:text-6xl uppercase tracking-[0.06em] text-white leading-tight max-w-3xl"
-            style={{ fontFamily: "var(--font-hd-display), serif" }}
-          >
-            Heirloom Kitchens &{" "}
-            <span className="font-serif italic normal-case tracking-normal text-[#E5C987]">
-              Restorative
-            </span>{" "}
-            Rituals
-          </h1>
-          <p className="text-xs sm:text-base text-white/75 max-w-2xl leading-relaxed">
-            Slow-simmered regional craft, estate pour-overs, and botanical
-            wellness therapies curated to elevate every hour of your stay.
-          </p>
-        </div>
-      </section>
+      <PageCinemaHeader
+        eyebrow={`Culinary & Wellness • ${HOTEL_BRAND.name}`}
+        title="Heirloom Kitchens &"
+        italicAccent="Restorative Rituals"
+        subtitle="Slow-simmered regional craft, estate pour-overs, and botanical wellness therapies curated to elevate every hour of your stay."
+      />
 
       {/* Interactive Restaurant Menu Switcher */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="inline-flex border border-[#DFD6C3] bg-white p-1 w-fit">
+          <div className="inline-flex rounded-full border border-[#DFD6C3] bg-white p-1 w-fit shadow-2xs">
             {DINING_VENUES.map((venue) => {
               const active = venue.id === activeVenue.id;
               return (
@@ -96,7 +78,7 @@ export default function HotelDiningAndSpaPage() {
                   key={venue.id}
                   type="button"
                   onClick={() => setActiveVenueId(venue.id)}
-                  className={`relative px-5 py-2.5 text-[11px] uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 ${
+                  className={`relative px-5 py-2.5 rounded-full text-[11px] uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 ${
                     active
                       ? "text-[#12110F]"
                       : "text-[#6D665C] hover:text-[#1A1816]"
@@ -110,7 +92,7 @@ export default function HotelDiningAndSpaPage() {
                         stiffness: 400,
                         damping: 34,
                       }}
-                      className="absolute inset-0 bg-[#AD8B3A]"
+                      className="absolute inset-0 rounded-full bg-[#AD8B3A]"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1.5">
@@ -129,7 +111,7 @@ export default function HotelDiningAndSpaPage() {
           <button
             type="button"
             onClick={handleReserveTable}
-            className="self-start sm:self-auto px-6 py-3 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+            className="self-start sm:self-auto px-6 py-3 rounded-full bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-bold inline-flex items-center gap-2 cursor-pointer transition-all duration-500 hover:-translate-y-0.5 shadow-sm"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             Reserve Table (WhatsApp)
@@ -142,8 +124,8 @@ export default function HotelDiningAndSpaPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25 }}
-            className="grid grid-cols-1 lg:grid-cols-12 bg-white border border-[#E5DEC9] overflow-hidden"
+            transition={{ duration: 0.28 }}
+            className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl bg-white border border-[#E5DEC9] overflow-hidden shadow-[0_14px_40px_-28px_rgba(18,17,15,0.22)]"
           >
             <div className="lg:col-span-5 relative min-h-[280px] bg-[#1A1816]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -217,7 +199,7 @@ export default function HotelDiningAndSpaPage() {
         id="wellness"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 bg-[#12110F] text-[#FAF8F5] border border-[#AD8B3A]/35 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl bg-[#12110F] text-[#FAF8F5] border border-[#AD8B3A]/35 overflow-hidden shadow-xl">
           <div className="lg:col-span-7 p-7 sm:p-12 space-y-6">
             <div className="space-y-2.5">
               <div className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.28em] font-semibold text-[#E5C987]">
@@ -265,14 +247,14 @@ export default function HotelDiningAndSpaPage() {
             <div className="pt-2 flex flex-wrap gap-3">
               <Link
                 href="/hotel-demo/book"
-                className="px-6 py-3.5 bg-[#AD8B3A] hover:bg-[#C6A24C] text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-bold inline-flex items-center gap-2 transition-colors"
+                className="group px-7 py-3.5 rounded-full bg-[#AD8B3A] hover:bg-[#C6A24C] text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-bold inline-flex items-center gap-2 transition-all duration-300 hover:-translate-y-0.5"
               >
                 Add Spa To Stay
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link
                 href="/hotel-demo/guest"
-                className="px-6 py-3.5 border border-white/25 hover:border-[#D4AF63] text-white hover:text-[#E5C987] text-[11px] uppercase tracking-[0.2em] font-medium transition-colors"
+                className="px-6 py-3.5 rounded-full border border-white/25 hover:border-[#D4AF63] text-white hover:text-[#E5C987] text-[11px] uppercase tracking-[0.2em] font-medium transition-all duration-300"
               >
                 Book Via Guest Portal
               </Link>

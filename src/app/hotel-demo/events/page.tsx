@@ -4,13 +4,13 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import {
-  Briefcase,
   Calendar,
   CheckCircle2,
   MessageCircle,
   Sparkles,
   Users,
 } from "lucide-react";
+import PageCinemaHeader from "@/components/hotel-demo/PageCinemaHeader";
 import {
   EVENT_SPACES,
   HOTEL_BRAND,
@@ -48,36 +48,14 @@ export default function HotelEventsPage() {
 
   return (
     <div className="bg-[#FAF8F5] text-[#1A1816] pb-24">
-      {/* Editorial Header */}
-      <section className="bg-[#12110F] text-[#FAF8F5] border-b border-[#AD8B3A]/30 py-14 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-          <div className="flex items-center gap-3">
-            <span className="w-8 h-[1px] bg-[#D4AF63]" />
-            <span className="text-[10px] uppercase tracking-[0.28em] font-semibold text-[#E5C987] inline-flex items-center gap-1.5">
-              <Briefcase className="w-3.5 h-3.5" />
-              Timeless Weddings, Meetings & Retreats
-            </span>
-          </div>
-          <h1
-            className="text-3xl sm:text-5xl lg:text-6xl uppercase tracking-[0.06em] text-white leading-tight max-w-3xl"
-            style={{ fontFamily: "var(--font-hd-display), serif" }}
-          >
-            Architectural Spaces For{" "}
-            <span className="font-serif italic normal-case tracking-normal text-[#E5C987]">
-              Unforgettable
-            </span>{" "}
-            Occasions
-          </h1>
-          <p className="text-xs sm:text-base text-white/75 max-w-2xl leading-relaxed">
-            Host executive leadership offsites, intimate destination weddings,
-            or milestone evenings with dedicated planners, bespoke chef menus,
-            and seamless room-block packages.
-          </p>
-        </div>
-      </section>
+      <PageCinemaHeader
+        eyebrow="Timeless Weddings, Meetings & Retreats"
+        title="Architectural Spaces For"
+        italicAccent="Unforgettable Occasions"
+        subtitle="Host executive leadership offsites, intimate destination weddings, or milestone evenings with dedicated planners, bespoke chef menus, and seamless room-block packages."
+      />
 
-      {/* Venues Showcase */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {EVENT_SPACES.map((space, idx) => (
             <motion.article
@@ -86,7 +64,7 @@ export default function HotelEventsPage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="bg-white border border-[#E5DEC9] hover:border-[#AD8B3A] overflow-hidden flex flex-col justify-between transition-colors group"
+              className="rounded-2xl bg-white border border-[#E5DEC9] hover:border-[#AD8B3A] overflow-hidden flex flex-col justify-between transition-all duration-500 hover:shadow-[0_18px_45px_-22px_rgba(18,17,15,0.22)] group"
             >
               <div>
                 <div className="relative aspect-[4/3] bg-[#1A1816] overflow-hidden">
@@ -101,11 +79,11 @@ export default function HotelEventsPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
                   <div className="absolute bottom-4 left-4 flex flex-wrap gap-2">
-                    <span className="px-3 py-1 bg-[#12110F]/85 backdrop-blur-sm text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E5C987] inline-flex items-center gap-1.5">
+                    <span className="px-3 py-1 rounded-full bg-[#12110F]/85 backdrop-blur-sm text-[10px] uppercase tracking-[0.16em] font-semibold text-[#E5C987] inline-flex items-center gap-1.5">
                       <Users className="w-3 h-3" />
                       {space.capacity}
                     </span>
-                    <span className="px-3 py-1 bg-black/55 backdrop-blur-sm text-[10px] uppercase tracking-wider text-white">
+                    <span className="px-3 py-1 rounded-full bg-black/55 backdrop-blur-sm text-[10px] uppercase tracking-wider text-white">
                       {space.area}
                     </span>
                   </div>
@@ -144,8 +122,8 @@ export default function HotelEventsPage() {
           ))}
         </div>
 
-        {/* Bespoke Event & Room-Block Proposal Form */}
-        <div className="bg-white border border-[#E5DEC9] p-7 sm:p-11 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Bespoke Proposal Form */}
+        <div className="rounded-2xl bg-white border border-[#E5DEC9] p-7 sm:p-11 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-2xs">
           <div className="lg:col-span-5 space-y-4">
             <div className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.26em] text-[#9A7A32] font-semibold">
               <Sparkles className="w-3.5 h-3.5" />
@@ -177,7 +155,7 @@ export default function HotelEventsPage() {
                 value={organizerName}
                 onChange={(e) => setOrganizerName(e.target.value)}
                 placeholder="e.g. Aarav / Horizon Group"
-                className="w-full bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] focus:bg-white px-4 py-3 text-sm focus:outline-none"
+                className="w-full rounded-xl bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] focus:bg-white px-4 py-3 text-sm focus:outline-none transition-colors"
               />
             </div>
 
@@ -188,7 +166,7 @@ export default function HotelEventsPage() {
               <select
                 value={eventKind}
                 onChange={(e) => setEventKind(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] px-4 py-3 text-sm focus:outline-none cursor-pointer"
+                className="w-full rounded-xl bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] px-4 py-3 text-sm focus:outline-none cursor-pointer"
               >
                 <option>Corporate Offsite & Boardroom</option>
                 <option>Intimate Destination Wedding</option>
@@ -204,7 +182,7 @@ export default function HotelEventsPage() {
               <select
                 value={guestCount}
                 onChange={(e) => setGuestCount(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] px-4 py-3 text-sm focus:outline-none cursor-pointer"
+                className="w-full rounded-xl bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] px-4 py-3 text-sm focus:outline-none cursor-pointer"
               >
                 <option>15 – 30 Guests</option>
                 <option>30 – 60 Guests</option>
@@ -220,7 +198,7 @@ export default function HotelEventsPage() {
               <select
                 value={roomsNeeded}
                 onChange={(e) => setRoomsNeeded(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] px-4 py-3 text-sm focus:outline-none cursor-pointer"
+                className="w-full rounded-xl bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] px-4 py-3 text-sm focus:outline-none cursor-pointer"
               >
                 <option>Day Event Only (0 Rooms)</option>
                 <option>5 – 10 Rooms</option>
@@ -239,13 +217,13 @@ export default function HotelEventsPage() {
                   type="date"
                   value={preferredDate}
                   onChange={(e) => setPreferredDate(e.target.value)}
-                  className="w-full bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] pl-10 pr-4 py-3 text-sm focus:outline-none [color-scheme:light]"
+                  className="w-full rounded-xl bg-[#FAF8F5] border border-[#DFD6C3] focus:border-[#1A1816] pl-10 pr-4 py-3 text-sm focus:outline-none [color-scheme:light]"
                 />
               </div>
             </div>
 
             {submittedNotice && (
-              <div className="sm:col-span-2 bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs text-emerald-900 font-medium">
+              <div className="sm:col-span-2 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs text-emerald-900 font-medium">
                 Proposal summary formatted and opened in WhatsApp.
               </div>
             )}
@@ -253,7 +231,7 @@ export default function HotelEventsPage() {
             <div className="sm:col-span-2 pt-1">
               <button
                 type="submit"
-                className="w-full py-4 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full py-4 rounded-full bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-all duration-500 hover:-translate-y-0.5 shadow-sm"
               >
                 <MessageCircle className="w-4 h-4" />
                 Send Group Inquiry On WhatsApp

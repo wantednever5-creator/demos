@@ -19,7 +19,6 @@ import {
   MapPin,
   Phone,
   ShieldCheck,
-  Sparkles,
   Star,
   Users,
   X,
@@ -109,10 +108,9 @@ export default function HotelDemoHomePage() {
   return (
     <div className="bg-[#FAF8F5] text-[#1A1816] overflow-x-clip">
       {/* ================================================================= */}
-      {/* 1. FULL-VIEWPORT AMBIENT MOTION HERO                              */}
+      {/* 1. FULL-VIEWPORT LOOPED VIDEO HERO                                */}
       {/* ================================================================= */}
       <section className="relative min-h-[100svh] flex flex-col justify-between pt-24 pb-8 sm:pb-12">
-        {/* Background Ambient Video + Ken Burns Film */}
         <div className="absolute inset-0">
           <CinematicReel
             scenes={HERO_CINEMA_SCENES}
@@ -122,7 +120,6 @@ export default function HotelDemoHomePage() {
           />
         </div>
 
-        {/* Center Editorial Title */}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-5 sm:px-8 max-w-4xl mx-auto py-10">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
@@ -160,7 +157,6 @@ export default function HotelDemoHomePage() {
             dining, and restorative wellness—with guaranteed best direct rates.
           </motion.p>
 
-          {/* Hero Quick Actions */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -170,7 +166,7 @@ export default function HotelDemoHomePage() {
             <button
               type="button"
               onClick={() => setMobileBookingOpen(true)}
-              className="md:hidden px-7 py-3.5 bg-[#AD8B3A] text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 cursor-pointer"
+              className="md:hidden px-7 py-3.5 rounded-full bg-[#AD8B3A] hover:bg-[#C6A24C] text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 cursor-pointer transition-all duration-300 shadow-lg"
             >
               <Calendar className="w-3.5 h-3.5" />
               Check Availability
@@ -178,22 +174,22 @@ export default function HotelDemoHomePage() {
 
             <Link
               href="/hotel-demo/rooms"
-              className="px-7 py-3.5 border border-white/45 hover:border-[#D4AF63] bg-black/25 hover:bg-black/45 backdrop-blur-md text-white hover:text-[#E5C987] text-[11px] uppercase tracking-[0.22em] font-semibold inline-flex items-center gap-2 transition-all"
+              className="group px-7 py-3.5 rounded-full border border-white/40 hover:border-[#D4AF63] bg-black/30 hover:bg-[#AD8B3A] backdrop-blur-md text-white hover:text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-semibold inline-flex items-center gap-2 transition-all duration-500 hover:-translate-y-0.5"
             >
               Explore Suites
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
 
             <Link
               href="/hotel-demo/guest"
-              className="hidden sm:inline-flex px-7 py-3.5 border border-white/25 hover:border-white/60 bg-white/10 backdrop-blur-md text-white text-[11px] uppercase tracking-[0.22em] font-medium items-center gap-2 transition-all"
+              className="hidden sm:inline-flex px-7 py-3.5 rounded-full border border-white/25 hover:border-white/60 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white text-[11px] uppercase tracking-[0.22em] font-medium items-center gap-2 transition-all duration-300 hover:-translate-y-0.5"
             >
               Guest Concierge
             </Link>
           </motion.div>
         </div>
 
-        {/* Desktop Glass Architectural Booking Bar */}
+        {/* Desktop Glass Booking Bar */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -202,7 +198,7 @@ export default function HotelDemoHomePage() {
         >
           <form
             onSubmit={handleBookingSearch}
-            className="bg-[#FAF8F5]/95 backdrop-blur-xl border border-[#D9CEB8] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)] grid grid-cols-12 items-stretch"
+            className="rounded-2xl overflow-hidden bg-[#FAF8F5]/95 backdrop-blur-xl border border-[#D9CEB8] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)] grid grid-cols-12 items-stretch"
           >
             <div className="col-span-3 px-5 py-4 border-r border-[#E6DEC9]">
               <label className="block text-[9px] uppercase tracking-[0.24em] font-semibold text-[#8C7A56] mb-1">
@@ -252,10 +248,10 @@ export default function HotelDemoHomePage() {
 
             <button
               type="submit"
-              className="col-span-3 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="group col-span-3 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold flex items-center justify-center gap-2 transition-all duration-500 cursor-pointer"
             >
               Check Rates
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-300" />
             </button>
           </form>
 
@@ -269,7 +265,7 @@ export default function HotelDemoHomePage() {
           </div>
         </motion.div>
 
-        {/* Mobile Subtle Scroll Cue */}
+        {/* Mobile Scroll Cue */}
         <div className="relative z-10 md:hidden flex flex-col items-center gap-1.5 pb-1">
           <span className="text-[9px] uppercase tracking-[0.28em] text-white/70">
             Scroll To Explore
@@ -300,7 +296,7 @@ export default function HotelDemoHomePage() {
               transition={{ type: "spring", stiffness: 360, damping: 36 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleBookingSearch}
-              className="w-full bg-[#FAF8F5] border-t-2 border-[#AD8B3A] p-6 space-y-5"
+              className="w-full rounded-t-3xl bg-[#FAF8F5] border-t-2 border-[#AD8B3A] p-6 space-y-5"
             >
               <div className="flex items-center justify-between border-b border-[#E5DEC9] pb-3.5">
                 <div>
@@ -314,7 +310,7 @@ export default function HotelDemoHomePage() {
                 <button
                   type="button"
                   onClick={() => setMobileBookingOpen(false)}
-                  className="p-2 border border-[#DCD2BE] text-[#1A1816] cursor-pointer"
+                  className="p-2 rounded-full border border-[#DCD2BE] text-[#1A1816] cursor-pointer"
                   aria-label="Close booking sheet"
                 >
                   <X className="w-4 h-4" />
@@ -322,7 +318,7 @@ export default function HotelDemoHomePage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="border border-[#DED5C3] bg-white p-3">
+                <div className="rounded-xl border border-[#DED5C3] bg-white p-3">
                   <label className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-[#8C7A56] mb-1">
                     Check-In
                   </label>
@@ -334,7 +330,7 @@ export default function HotelDemoHomePage() {
                     className="w-full text-sm font-medium bg-transparent focus:outline-none [color-scheme:light]"
                   />
                 </div>
-                <div className="border border-[#DED5C3] bg-white p-3">
+                <div className="rounded-xl border border-[#DED5C3] bg-white p-3">
                   <label className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-[#8C7A56] mb-1">
                     Check-Out
                   </label>
@@ -348,7 +344,7 @@ export default function HotelDemoHomePage() {
                 </div>
               </div>
 
-              <div className="border border-[#DED5C3] bg-white p-3">
+              <div className="rounded-xl border border-[#DED5C3] bg-white p-3">
                 <label className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-[#8C7A56] mb-1">
                   Guests
                 </label>
@@ -367,7 +363,7 @@ export default function HotelDemoHomePage() {
 
               <button
                 type="submit"
-                className="w-full py-4 bg-[#12110F] text-[#E5C987] text-xs uppercase tracking-[0.24em] font-bold"
+                className="w-full py-4 rounded-full bg-[#12110F] text-[#E5C987] text-xs uppercase tracking-[0.24em] font-bold"
               >
                 View Guaranteed Direct Rates
               </button>
@@ -377,7 +373,7 @@ export default function HotelDemoHomePage() {
       </AnimatePresence>
 
       {/* ================================================================= */}
-      {/* 2. EDITORIAL OPENING STATEMENT (TAJ-INSPIRED HERITAGE PAUSE)      */}
+      {/* 2. EDITORIAL OPENING STATEMENT                                    */}
       {/* ================================================================= */}
       <section className="py-16 sm:py-24 border-b border-[#EAE3D4]">
         <motion.div
@@ -412,7 +408,7 @@ export default function HotelDemoHomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* 3. EXCLUSIVELY FOR YOU — TOUCH-SWIPE OFFERS CAROUSEL              */}
+      {/* 3. EXCLUSIVELY FOR YOU — SCROLLBAR-FREE SWIPE CAROUSEL            */}
       {/* ================================================================= */}
       <section className="py-16 sm:py-24 bg-white border-b border-[#EAE3D4]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -432,13 +428,12 @@ export default function HotelDemoHomePage() {
               </h2>
             </div>
 
-            {/* Desktop Carousel Arrows */}
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => scrollOffers("prev")}
                 aria-label="Previous offer"
-                className="w-11 h-11 border border-[#D8CEBA] hover:border-[#AD8B3A] hover:bg-[#12110F] hover:text-[#E5C987] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 rounded-full border border-[#D8CEBA] hover:border-[#AD8B3A] hover:bg-[#12110F] hover:text-[#E5C987] flex items-center justify-center transition-all duration-300 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -446,17 +441,16 @@ export default function HotelDemoHomePage() {
                 type="button"
                 onClick={() => scrollOffers("next")}
                 aria-label="Next offer"
-                className="w-11 h-11 border border-[#D8CEBA] hover:border-[#AD8B3A] hover:bg-[#12110F] hover:text-[#E5C987] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 rounded-full border border-[#D8CEBA] hover:border-[#AD8B3A] hover:bg-[#12110F] hover:text-[#E5C987] flex items-center justify-center transition-all duration-300 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Native Touch-Snap Horizontal Rail on Mobile & Desktop */}
           <div
             ref={offersScrollRef}
-            className="flex gap-5 sm:gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-5 sm:gap-6 overflow-x-auto overflow-y-hidden snap-x snap-mandatory pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 hd-no-scrollbar"
           >
             {CURATED_OFFERS.map((offer, idx) => (
               <motion.article
@@ -469,7 +463,7 @@ export default function HotelDemoHomePage() {
                   delay: idx * 0.08,
                   ease: EASE_LUXURY,
                 }}
-                className="snap-start shrink-0 w-[82vw] sm:w-[370px] lg:w-[390px] group bg-[#FAF8F5] border border-[#E6DEC9] hover:border-[#AD8B3A] transition-colors flex flex-col justify-between"
+                className="snap-start shrink-0 w-[82vw] sm:w-[370px] lg:w-[390px] group rounded-2xl overflow-hidden bg-[#FAF8F5] border border-[#E6DEC9] hover:border-[#AD8B3A] transition-all duration-500 hover:shadow-[0_18px_45px_-22px_rgba(18,17,15,0.22)] flex flex-col justify-between"
               >
                 <div>
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#1D1B18]">
@@ -481,7 +475,7 @@ export default function HotelDemoHomePage() {
                       className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                    <span className="absolute top-4 left-4 px-3 py-1 bg-[#12110F]/85 backdrop-blur-sm border border-[#D4AF63]/40 text-[10px] uppercase tracking-[0.2em] text-[#E5C987] font-semibold">
+                    <span className="absolute top-4 left-4 px-3.5 py-1 rounded-full bg-[#12110F]/85 backdrop-blur-sm border border-[#D4AF63]/40 text-[10px] uppercase tracking-[0.2em] text-[#E5C987] font-semibold">
                       {offer.perk}
                     </span>
                   </div>
@@ -505,12 +499,12 @@ export default function HotelDemoHomePage() {
                 <div className="px-6 pb-6 pt-3 border-t border-[#EAE3D4] flex items-center justify-between">
                   <Link
                     href={offer.href}
-                    className="text-[11px] uppercase tracking-[0.22em] font-bold text-[#1A1816] group-hover:text-[#9A7A32] inline-flex items-center gap-2 transition-colors"
+                    className="text-[11px] uppercase tracking-[0.22em] font-bold text-[#1A1816] group-hover:text-[#9A7A32] inline-flex items-center gap-2 transition-colors duration-300"
                   >
                     {offer.ctaLabel}
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform duration-300" />
                   </Link>
-                  <span className="w-6 h-[1px] bg-[#AD8B3A]/60 group-hover:w-10 transition-all" />
+                  <span className="w-6 h-[1px] bg-[#AD8B3A]/60 group-hover:w-12 transition-all duration-500" />
                 </div>
               </motion.article>
             ))}
@@ -545,15 +539,14 @@ export default function HotelDemoHomePage() {
 
             <Link
               href="/hotel-demo/rooms"
-              className="self-start md:self-auto px-6 py-3 border border-[#1A1816] hover:bg-[#1A1816] hover:text-[#FAF8F5] text-[11px] uppercase tracking-[0.2em] font-semibold inline-flex items-center gap-2 transition-colors"
+              className="group self-start md:self-auto px-7 py-3.5 rounded-full bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-semibold inline-flex items-center gap-2.5 transition-all duration-500 hover:-translate-y-0.5 shadow-sm hover:shadow-lg"
             >
               Explore All Suites
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
           </div>
 
-          {/* Mobile Horizontal Snap / Desktop Architectural 2-Col Grid */}
-          <div className="flex md:grid md:grid-cols-2 gap-5 lg:gap-8 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex md:grid md:grid-cols-2 gap-5 lg:gap-8 overflow-x-auto md:overflow-visible overflow-y-hidden snap-x snap-mandatory pb-2 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 hd-no-scrollbar">
             {DEMO_ROOMS.map((room, idx) => {
               const liveCtrl = pms.roomControls[room.id];
               const directRate = liveCtrl?.directRate ?? room.baseDirectRate;
@@ -573,7 +566,7 @@ export default function HotelDemoHomePage() {
                     delay: idx * 0.07,
                     ease: EASE_LUXURY,
                   }}
-                  className="snap-start shrink-0 w-[85vw] md:w-auto group bg-white border border-[#E6DEC9] hover:border-[#AD8B3A] transition-colors flex flex-col justify-between shadow-[0_12px_36px_-26px_rgba(18,17,15,0.22)]"
+                  className="snap-start shrink-0 w-[85vw] md:w-auto group rounded-2xl overflow-hidden bg-white border border-[#E6DEC9] hover:border-[#AD8B3A] transition-all duration-500 flex flex-col justify-between shadow-[0_12px_36px_-26px_rgba(18,17,15,0.22)] hover:shadow-[0_24px_50px_-24px_rgba(18,17,15,0.28)]"
                 >
                   <div>
                     <div className="relative aspect-[16/10] overflow-hidden bg-[#1D1B18]">
@@ -589,11 +582,11 @@ export default function HotelDemoHomePage() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
 
                       <div className="absolute top-4 left-4 flex items-center gap-2">
-                        <span className="px-3 py-1 bg-[#12110F]/80 backdrop-blur-sm text-[10px] uppercase tracking-[0.2em] text-[#E5C987] font-semibold">
+                        <span className="px-3.5 py-1 rounded-full bg-[#12110F]/80 backdrop-blur-sm text-[10px] uppercase tracking-[0.2em] text-[#E5C987] font-semibold">
                           {room.category}
                         </span>
                         {isPaused && (
-                          <span className="px-3 py-1 bg-rose-700 text-white text-[10px] uppercase tracking-wider font-bold">
+                          <span className="px-3 py-1 rounded-full bg-rose-700 text-white text-[10px] uppercase tracking-wider font-bold">
                             Paused by Desk
                           </span>
                         )}
@@ -641,16 +634,16 @@ export default function HotelDemoHomePage() {
                     </div>
 
                     {isPaused ? (
-                      <span className="px-5 py-2.5 bg-stone-100 text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold">
+                      <span className="px-5 py-2.5 rounded-full bg-stone-100 text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold">
                         Sold Out
                       </span>
                     ) : (
                       <Link
                         href={`/hotel-demo/book?room=${room.id}`}
-                        className="px-5 py-3 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[10px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 transition-colors"
+                        className="group/btn px-6 py-3 rounded-full bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[10px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 transition-all duration-500 hover:-translate-y-0.5 shadow-xs"
                       >
                         Reserve
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform duration-300" />
                       </Link>
                     )}
                   </div>
@@ -662,7 +655,7 @@ export default function HotelDemoHomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* 5. SIGNATURE CULINARY SHOWCASE (TAJ-INSPIRED DINING CHAPTER)      */}
+      {/* 5. SIGNATURE CULINARY SHOWCASE                                    */}
       {/* ================================================================= */}
       <section className="py-16 sm:py-24 bg-white border-y border-[#EAE3D4]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -682,8 +675,7 @@ export default function HotelDemoHomePage() {
               </h2>
             </div>
 
-            {/* Interactive Venue Selector Tabs */}
-            <div className="flex border border-[#DFD6C3] bg-[#FAF8F5] p-1 w-fit">
+            <div className="flex rounded-full border border-[#DFD6C3] bg-[#FAF8F5] p-1 w-fit">
               {DINING_VENUES.map((venue, idx) => {
                 const active = activeVenueIdx === idx;
                 return (
@@ -691,7 +683,7 @@ export default function HotelDemoHomePage() {
                     key={venue.id}
                     type="button"
                     onClick={() => setActiveVenueIdx(idx)}
-                    className={`relative px-4 py-2 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer ${
+                    className={`relative px-4 sm:px-5 py-2 rounded-full text-[10px] sm:text-[11px] uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer ${
                       active
                         ? "text-[#12110F]"
                         : "text-[#6D665C] hover:text-[#1A1816]"
@@ -705,7 +697,7 @@ export default function HotelDemoHomePage() {
                           stiffness: 380,
                           damping: 32,
                         }}
-                        className="absolute inset-0 bg-[#AD8B3A]"
+                        className="absolute inset-0 rounded-full bg-[#AD8B3A]"
                       />
                     )}
                     <span className="relative z-10">{venue.name}</span>
@@ -722,7 +714,7 @@ export default function HotelDemoHomePage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.35, ease: EASE_LUXURY }}
-              className="grid grid-cols-1 lg:grid-cols-12 border border-[#E6DEC9] bg-[#FAF8F5] overflow-hidden"
+              className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl border border-[#E6DEC9] bg-[#FAF8F5] overflow-hidden"
             >
               <div className="lg:col-span-6 relative min-h-[280px] sm:min-h-[380px] bg-[#1A1816] overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -779,10 +771,10 @@ export default function HotelDemoHomePage() {
                 <div className="pt-2">
                   <Link
                     href="/hotel-demo/dining"
-                    className="inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.22em] font-bold text-[#1A1816] hover:text-[#9A7A32] transition-colors"
+                    className="group inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.22em] font-bold text-[#1A1816] hover:text-[#9A7A32] transition-colors"
                   >
                     Explore Full Menus & Reserve Table
-                    <ArrowRight className="w-4 h-4 text-[#AD8B3A]" />
+                    <ArrowRight className="w-4 h-4 text-[#AD8B3A] group-hover:translate-x-1 transition-transform duration-300" />
                   </Link>
                 </div>
               </div>
@@ -831,7 +823,7 @@ export default function HotelDemoHomePage() {
               >
                 <Link
                   href="/hotel-demo/events"
-                  className="group relative block aspect-[4/5] sm:aspect-[3/4] overflow-hidden bg-[#1A1816] border border-[#E5DEC9]"
+                  className="group relative block rounded-2xl aspect-[4/5] sm:aspect-[3/4] overflow-hidden bg-[#1A1816] border border-[#E5DEC9]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -840,7 +832,7 @@ export default function HotelDemoHomePage() {
                     onError={(e) =>
                       applyHotelFallback(e, HOTEL_MEDIA.heroFallback)
                     }
-                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-700 ease-out"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0C]/90 via-[#0F0E0C]/25 to-transparent" />
 
@@ -856,7 +848,7 @@ export default function HotelDemoHomePage() {
                     </h3>
                     <div className="pt-2 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-white/85 group-hover:text-[#E5C987] transition-colors">
                       Discover Venue
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform duration-300" />
                     </div>
                   </div>
                 </Link>
@@ -867,23 +859,21 @@ export default function HotelDemoHomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* 7. DARK OBSIDIAN WELLNESS SANCTUARY (AMBIENT MOTION CHAPTER)      */}
+      {/* 7. DARK OBSIDIAN WELLNESS SANCTUARY                               */}
       {/* ================================================================= */}
       <section className="relative bg-[#12110F] text-[#FAF8F5] overflow-hidden border-y border-[#AD8B3A]/30">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* Left Ambient Spa Reel / Video */}
           <div className="lg:col-span-6 relative min-h-[340px] sm:min-h-[460px]">
             <CinematicReel
               scenes={WELLNESS_SCENES}
               videoSrc={HOTEL_MEDIA.wellnessVideo}
               intervalMs={6000}
             />
-            <div className="absolute bottom-6 left-6 z-10 px-4 py-2 bg-black/55 backdrop-blur-md border border-[#D4AF63]/40 text-[10px] uppercase tracking-[0.26em] text-[#E5C987]">
+            <div className="absolute bottom-6 left-6 z-10 px-4 py-2 rounded-full bg-black/55 backdrop-blur-md border border-[#D4AF63]/40 text-[10px] uppercase tracking-[0.26em] text-[#E5C987]">
               Heritage Healing & Botanicals
             </div>
           </div>
 
-          {/* Right Editorial Wellness Narrative & Rituals */}
           <div className="lg:col-span-6 p-7 sm:p-12 lg:p-16 flex flex-col justify-center space-y-7">
             <div className="space-y-3">
               <div className="flex items-center gap-3">
@@ -929,14 +919,14 @@ export default function HotelDemoHomePage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/hotel-demo/dining#wellness"
-                className="px-7 py-3.5 bg-[#AD8B3A] hover:bg-[#C5A049] text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 transition-colors"
+                className="group px-7 py-3.5 rounded-full bg-[#AD8B3A] hover:bg-[#C6A24C] text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 transition-all duration-300 hover:-translate-y-0.5"
               >
                 Explore Wellness
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link
                 href="/hotel-demo/book"
-                className="px-6 py-3.5 border border-white/25 hover:border-[#D4AF63] text-white hover:text-[#E5C987] text-[11px] uppercase tracking-[0.22em] font-medium transition-colors"
+                className="px-6 py-3.5 rounded-full border border-white/25 hover:border-[#D4AF63] text-white hover:text-[#E5C987] text-[11px] uppercase tracking-[0.22em] font-medium transition-all duration-300"
               >
                 Add To Stay
               </Link>
@@ -946,7 +936,7 @@ export default function HotelDemoHomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* 8. DIRECT REVENUE ENGINE & PORTAL ACCESS (FOR HOTEL OWNERS)       */}
+      {/* 8. DIRECT REVENUE ENGINE & PORTALS                                */}
       {/* ================================================================= */}
       <section className="py-16 sm:py-24 bg-[#FAF8F5]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -974,11 +964,11 @@ export default function HotelDemoHomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
               <Link
                 href="/hotel-demo/guest"
-                className="p-5 bg-white border border-[#E5DEC9] hover:border-[#1A1816] transition-all group"
+                className="p-5 rounded-2xl bg-white border border-[#E5DEC9] hover:border-[#AD8B3A] transition-all duration-300 hover:-translate-y-0.5 group"
               >
                 <div className="flex items-center justify-between">
                   <Coffee className="w-4 h-4 text-[#AD8B3A]" />
-                  <ArrowRight className="w-4 h-4 text-[#8C7A56] group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="w-4 h-4 text-[#8C7A56] group-hover:translate-x-1 transition-transform" />
                 </div>
                 <div className="text-xs uppercase tracking-[0.18em] font-bold text-[#1A1816] mt-3.5">
                   Guest Portal
@@ -990,11 +980,11 @@ export default function HotelDemoHomePage() {
 
               <Link
                 href="/hotel-demo/admin"
-                className="p-5 bg-[#12110F] text-white border border-[#AD8B3A]/60 hover:bg-[#1E1C18] transition-all group"
+                className="p-5 rounded-2xl bg-[#12110F] text-white border border-[#AD8B3A]/60 hover:bg-[#1E1C18] transition-all duration-300 hover:-translate-y-0.5 group"
               >
                 <div className="flex items-center justify-between">
                   <Lock className="w-4 h-4 text-[#E5C987]" />
-                  <span className="text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 bg-[#AD8B3A] text-[#12110F] font-bold">
+                  <span className="text-[9px] uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full bg-[#AD8B3A] text-[#12110F] font-bold">
                     Staff Only
                   </span>
                 </div>
@@ -1016,7 +1006,7 @@ export default function HotelDemoHomePage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
                 transition={{ duration: 0.5, delay: idx * 0.06 }}
-                className="bg-white border border-[#E6DEC9] p-6 space-y-2.5"
+                className="rounded-2xl bg-white border border-[#E6DEC9] p-6 space-y-2.5"
               >
                 <div className="font-serif text-2xl italic text-[#AD8B3A]">
                   0{idx + 1}
@@ -1034,7 +1024,7 @@ export default function HotelDemoHomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* 9. GUEST IMPRESSIONS & ANIMATED FAQS                              */}
+      {/* 9. GUEST IMPRESSIONS & FAQS                                       */}
       {/* ================================================================= */}
       <section className="py-16 sm:py-24 bg-white border-y border-[#EAE3D4]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
@@ -1055,7 +1045,7 @@ export default function HotelDemoHomePage() {
               {HOTEL_REVIEWS.map((review) => (
                 <div
                   key={review.author}
-                  className="bg-[#FAF8F5] border border-[#E6DEC9] p-7 flex flex-col justify-between space-y-6"
+                  className="rounded-2xl bg-[#FAF8F5] border border-[#E6DEC9] p-7 flex flex-col justify-between space-y-6"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center gap-1">
@@ -1083,7 +1073,6 @@ export default function HotelDemoHomePage() {
             </div>
           </div>
 
-          {/* Minimal Editorial FAQ Accordion */}
           <div className="max-w-3xl mx-auto space-y-6">
             <div className="text-center space-y-2">
               <div className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
@@ -1140,11 +1129,11 @@ export default function HotelDemoHomePage() {
       </section>
 
       {/* ================================================================= */}
-      {/* 10. EXAMPLE LOCATION & ARRIVAL CONCIERGE CARD                     */}
+      {/* 10. EXAMPLE LOCATION & ARRIVAL                                    */}
       {/* ================================================================= */}
       <section className="py-16 sm:py-24 bg-[#FAF8F5]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 bg-white border border-[#E5DEC9] overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 rounded-2xl bg-white border border-[#E5DEC9] overflow-hidden">
             <div className="lg:col-span-6 p-7 sm:p-11 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
@@ -1190,10 +1179,10 @@ export default function HotelDemoHomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   href="/hotel-demo/book"
-                  className="px-6 py-3.5 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-bold inline-flex items-center gap-2 transition-colors"
+                  className="group px-7 py-3.5 rounded-full bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-bold inline-flex items-center gap-2 transition-all duration-500 hover:-translate-y-0.5"
                 >
                   Reserve Direct
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </Link>
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6B645A]">
                   <ShieldCheck className="w-4 h-4 text-[#AD8B3A]" />
@@ -1211,7 +1200,7 @@ export default function HotelDemoHomePage() {
                 className="w-full h-full object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 bg-[#12110F]/90 backdrop-blur-md border border-[#AD8B3A]/40 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="absolute bottom-5 left-5 right-5 rounded-xl bg-[#12110F]/90 backdrop-blur-md border border-[#AD8B3A]/40 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-[9px] uppercase tracking-[0.26em] text-[#E5C987] font-semibold">
                     Live Map Embed Slot (Example)
@@ -1223,7 +1212,7 @@ export default function HotelDemoHomePage() {
                     {HOTEL_BRAND.landmark}
                   </div>
                 </div>
-                <span className="px-3 py-1.5 bg-[#AD8B3A] text-[#12110F] text-[10px] uppercase tracking-[0.18em] font-bold">
+                <span className="px-3.5 py-1.5 rounded-full bg-[#AD8B3A] text-[#12110F] text-[10px] uppercase tracking-[0.18em] font-bold">
                   Google Maps Ready
                 </span>
               </div>
