@@ -1,7 +1,7 @@
 // src/app/hotel-demo/page.tsx
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -9,11 +9,11 @@ import {
   ArrowRight,
   BedDouble,
   Calendar,
-  CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Coffee,
-  Compass,
   Lock,
   Mail,
   MapPin,
@@ -21,18 +21,23 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
-  TrendingUp,
-  User,
   Users,
-  Utensils,
+  X,
 } from "lucide-react";
+import CinematicReel from "@/components/hotel-demo/CinematicReel";
 import {
+  CURATED_OFFERS,
+  CinemaScene,
   DEMO_ROOMS,
+  DINING_VENUES,
+  EVENT_SPACES,
+  HERO_CINEMA_SCENES,
   HOTEL_BRAND,
   HOTEL_FAQS,
   HOTEL_MEDIA,
   HOTEL_REVIEWS,
   OWNER_ROI_HIGHLIGHTS,
+  SPA_RITUALS,
   applyHotelFallback,
 } from "@/lib/hotelDemoData";
 import {
@@ -42,11 +47,35 @@ import {
   loadHotelPMS,
 } from "@/lib/hotelDemoStore";
 
+const WELLNESS_SCENES: CinemaScene[] = [
+  {
+    id: "spa-stone",
+    image: HOTEL_MEDIA.spa,
+    fallback: HOTEL_MEDIA.spaCandle,
+    eyebrow: "Wellness Sanctuary",
+    caption: "Warm basalt stone & cedarwood rituals",
+  },
+  {
+    id: "spa-candle",
+    image: HOTEL_MEDIA.spaCandle,
+    fallback: HOTEL_MEDIA.spa,
+    eyebrow: "Botanical Stillness",
+    caption: "Candlelit heritage therapies for mind and body",
+  },
+];
+
+const EASE_LUXURY = [0.22, 1, 0.36, 1] as const;
+
 export default function HotelDemoHomePage() {
   const router = useRouter();
+  const offersScrollRef = useRef<HTMLDivElement | null>(null);
+
   const [checkIn, setCheckIn] = useState(() => getOffsetDate(1));
   const [checkOut, setCheckOut] = useState(() => getOffsetDate(3));
   const [guests, setGuests] = useState(2);
+  const [mobileBookingOpen, setMobileBookingOpen] = useState(false);
+
+  const [activeVenueIdx, setActiveVenueIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [pms, setPms] = useState<HotelPMSState>(() => getInitialHotelPMS());
 
@@ -54,102 +83,129 @@ export default function HotelDemoHomePage() {
     setPms(loadHotelPMS());
   }, []);
 
-  const handleHeroSearch = (e: React.FormEvent) => {
+  const handleBookingSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams({
       checkIn,
       checkOut,
       guests: String(guests),
     });
+    setMobileBookingOpen(false);
     router.push(`/hotel-demo/book?${params.toString()}`);
   };
 
+  const scrollOffers = (direction: "prev" | "next") => {
+    const el = offersScrollRef.current;
+    if (!el) return;
+    const distance = Math.min(el.clientWidth * 0.82, 420);
+    el.scrollBy({
+      left: direction === "next" ? distance : -distance,
+      behavior: "smooth",
+    });
+  };
+
+  const activeVenue = DINING_VENUES[activeVenueIdx] || DINING_VENUES[0];
+
   return (
-    <div className="bg-[#F7F4EE] text-[#1B241E]">
-      {/* ================================================================ */}
-      {/* 1. EDITORIAL HERO + FLOATING DIRECT BOOKING BAR                  */}
-      {/* ================================================================ */}
-      <section className="relative">
-        <div className="relative min-h-[82vh] flex items-end pt-20 pb-28 sm:pb-32 overflow-hidden">
-          <div className="absolute inset-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={HOTEL_MEDIA.hero}
-              alt="Your Hotel Name architectural sanctuary and luxury suites"
-              onError={(e) => applyHotelFallback(e, HOTEL_MEDIA.heroFallback)}
-              className="w-full h-full object-cover object-center"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#121914]/90 via-[#121914]/45 to-[#121914]/25" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#121914]/75 via-[#121914]/20 to-transparent" />
-          </div>
-
-          <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55 }}
-              className="max-w-3xl space-y-5"
-            >
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/14 backdrop-blur-md border border-white/25 text-xs text-white font-medium">
-                  <Star className="w-3.5 h-3.5 fill-[#DFC092] text-[#DFC092]" />
-                  <strong className="text-[#DFC092]">
-                    {HOTEL_BRAND.rating}
-                  </strong>
-                  <span className="text-white/85">
-                    ({HOTEL_BRAND.reviewCount} Example Reviews)
-                  </span>
-                </span>
-
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/30 backdrop-blur-sm border border-white/15 text-xs text-white/95 font-medium">
-                  <MapPin className="w-3.5 h-3.5 text-[#DFC092]" />
-                  Example Location • Scenic District
-                </span>
-              </div>
-
-              <h1 className="font-serif text-4xl sm:text-6xl lg:text-[70px] font-medium leading-[1.04] tracking-tight text-white">
-                Quiet Architecture,{" "}
-                <span className="italic text-[#DFC092]">Unrushed</span>{" "}
-                Hospitality.
-              </h1>
-
-              <p className="text-sm sm:text-base lg:text-lg text-white/85 max-w-2xl leading-relaxed">
-                A serene boutique sanctuary designed for restorative stays,
-                seasonal dining, and effortless direct reservations—saving
-                15–20% over third-party booking portals.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/hotel-demo/rooms"
-                  className="px-6 py-3 rounded-full bg-white hover:bg-[#F7F4EE] text-[#1B241E] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors shadow-lg"
-                >
-                  Explore Suites & Villas
-                  <ArrowRight className="w-4 h-4 text-[#9E7B4F]" />
-                </Link>
-                <Link
-                  href="/hotel-demo/guest"
-                  className="px-6 py-3 rounded-full bg-white/12 hover:bg-white/22 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium inline-flex items-center gap-2 transition-colors"
-                >
-                  <User className="w-4 h-4 text-[#DFC092]" />
-                  Guest Concierge Portal
-                </Link>
-              </div>
-            </motion.div>
-          </div>
+    <div className="bg-[#FAF8F5] text-[#1A1816] overflow-x-clip">
+      {/* ================================================================= */}
+      {/* 1. FULL-VIEWPORT AMBIENT MOTION HERO                              */}
+      {/* ================================================================= */}
+      <section className="relative min-h-[100svh] flex flex-col justify-between pt-24 pb-8 sm:pb-12">
+        {/* Background Ambient Video + Ken Burns Film */}
+        <div className="absolute inset-0">
+          <CinematicReel
+            scenes={HERO_CINEMA_SCENES}
+            videoSrc={HOTEL_MEDIA.heroVideo}
+            intervalMs={6800}
+            showSceneBar
+          />
         </div>
 
-        {/* Floating Open Booking Bar */}
-        <div className="relative z-10 -mt-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.form
+        {/* Center Editorial Title */}
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-5 sm:px-8 max-w-4xl mx-auto py-10">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE_LUXURY }}
+            className="flex items-center gap-3 mb-5"
+          >
+            <span className="w-8 sm:w-12 h-[1px] bg-[#D4AF63]" />
+            <span className="text-[10px] sm:text-xs uppercase tracking-[0.32em] text-[#E5C987] font-medium">
+              Example Location • {HOTEL_BRAND.rating} ★ Sanctuary
+            </span>
+            <span className="w-8 sm:w-12 h-[1px] bg-[#D4AF63]" />
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.85, delay: 0.1, ease: EASE_LUXURY }}
+            className="text-4xl sm:text-6xl lg:text-[72px] font-normal tracking-[0.06em] uppercase leading-[1.08] text-white drop-shadow-sm"
+            style={{ fontFamily: "var(--font-hd-display), serif" }}
+          >
+            Timeless Grace,
+            <span className="block font-serif italic normal-case tracking-normal text-[#E5C987] text-4xl sm:text-6xl lg:text-[74px] mt-1">
+              Quietly Unrushed.
+            </span>
+          </motion.h1>
+
+          <motion.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.12 }}
-            onSubmit={handleHeroSearch}
-            className="rounded-3xl bg-white border border-[#E6DFD3] shadow-[0_24px_60px_-20px_rgba(27,36,30,0.16)] p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end"
+            transition={{ duration: 0.8, delay: 0.22, ease: EASE_LUXURY }}
+            className="mt-5 text-sm sm:text-base text-white/85 max-w-xl leading-relaxed font-light"
           >
-            <div className="lg:col-span-3">
-              <label className="block text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8A7D6B] mb-1.5">
+            An architectural sanctuary of private courtyard villas, heirloom
+            dining, and restorative wellness—with guaranteed best direct rates.
+          </motion.p>
+
+          {/* Hero Quick Actions */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.75, delay: 0.34, ease: EASE_LUXURY }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
+          >
+            <button
+              type="button"
+              onClick={() => setMobileBookingOpen(true)}
+              className="md:hidden px-7 py-3.5 bg-[#AD8B3A] text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              Check Availability
+            </button>
+
+            <Link
+              href="/hotel-demo/rooms"
+              className="px-7 py-3.5 border border-white/45 hover:border-[#D4AF63] bg-black/25 hover:bg-black/45 backdrop-blur-md text-white hover:text-[#E5C987] text-[11px] uppercase tracking-[0.22em] font-semibold inline-flex items-center gap-2 transition-all"
+            >
+              Explore Suites
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+
+            <Link
+              href="/hotel-demo/guest"
+              className="hidden sm:inline-flex px-7 py-3.5 border border-white/25 hover:border-white/60 bg-white/10 backdrop-blur-md text-white text-[11px] uppercase tracking-[0.22em] font-medium items-center gap-2 transition-all"
+            >
+              Guest Concierge
+            </Link>
+          </motion.div>
+        </div>
+
+        {/* Desktop Glass Architectural Booking Bar */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.42, ease: EASE_LUXURY }}
+          className="relative z-10 hidden md:block max-w-5xl w-full mx-auto px-6"
+        >
+          <form
+            onSubmit={handleBookingSearch}
+            className="bg-[#FAF8F5]/95 backdrop-blur-xl border border-[#D9CEB8] shadow-[0_28px_70px_-20px_rgba(0,0,0,0.55)] grid grid-cols-12 items-stretch"
+          >
+            <div className="col-span-3 px-5 py-4 border-r border-[#E6DEC9]">
+              <label className="block text-[9px] uppercase tracking-[0.24em] font-semibold text-[#8C7A56] mb-1">
                 Check-In
               </label>
               <input
@@ -157,12 +213,12 @@ export default function HotelDemoHomePage() {
                 min={getOffsetDate(0)}
                 value={checkIn}
                 onChange={(e) => setCheckIn(e.target.value)}
-                className="w-full bg-[#F7F4EE] border border-[#E2DACE] focus:border-[#1B241E] rounded-xl px-3.5 py-3 text-sm font-medium text-[#1B241E] focus:outline-none [color-scheme:light]"
+                className="w-full bg-transparent text-sm font-medium text-[#1A1816] focus:outline-none [color-scheme:light]"
               />
             </div>
 
-            <div className="lg:col-span-3">
-              <label className="block text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8A7D6B] mb-1.5">
+            <div className="col-span-3 px-5 py-4 border-r border-[#E6DEC9]">
+              <label className="block text-[9px] uppercase tracking-[0.24em] font-semibold text-[#8C7A56] mb-1">
                 Check-Out
               </label>
               <input
@@ -170,20 +226,20 @@ export default function HotelDemoHomePage() {
                 min={checkIn || getOffsetDate(1)}
                 value={checkOut}
                 onChange={(e) => setCheckOut(e.target.value)}
-                className="w-full bg-[#F7F4EE] border border-[#E2DACE] focus:border-[#1B241E] rounded-xl px-3.5 py-3 text-sm font-medium text-[#1B241E] focus:outline-none [color-scheme:light]"
+                className="w-full bg-transparent text-sm font-medium text-[#1A1816] focus:outline-none [color-scheme:light]"
               />
             </div>
 
-            <div className="lg:col-span-3">
-              <label className="block text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8A7D6B] mb-1.5">
+            <div className="col-span-3 px-5 py-4 border-r border-[#E6DEC9]">
+              <label className="block text-[9px] uppercase tracking-[0.24em] font-semibold text-[#8C7A56] mb-1">
                 Guests
               </label>
-              <div className="relative">
-                <Users className="w-4 h-4 text-[#9E7B4F] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="relative flex items-center">
+                <Users className="w-3.5 h-3.5 text-[#AD8B3A] mr-2 shrink-0" />
                 <select
                   value={guests}
                   onChange={(e) => setGuests(Number(e.target.value))}
-                  className="w-full bg-[#F7F4EE] border border-[#E2DACE] focus:border-[#1B241E] rounded-xl pl-10 pr-4 py-3 text-sm font-medium text-[#1B241E] focus:outline-none cursor-pointer"
+                  className="w-full bg-transparent text-sm font-medium text-[#1A1816] focus:outline-none cursor-pointer"
                 >
                   {[1, 2, 3, 4].map((g) => (
                     <option key={g} value={g}>
@@ -194,58 +250,310 @@ export default function HotelDemoHomePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-3">
-              <button
-                type="submit"
-                className="w-full py-3.5 px-5 rounded-xl bg-[#1B241E] hover:bg-[#111813] text-[#F7F4EE] text-xs sm:text-sm font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-sm"
-              >
-                <Calendar className="w-4 h-4 text-[#DFC092]" />
-                Check Direct Rates
-              </button>
-            </div>
-          </motion.form>
+            <button
+              type="submit"
+              className="col-span-3 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              Check Rates
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </form>
 
-          {/* Direct Booking Benefits Micro-Bar */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[#5C645E]">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-[11px] text-white/80 tracking-wide">
             {HOTEL_BRAND.directBenefits.map((perk) => (
               <span key={perk} className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#9E7B4F]" />
+                <span className="w-1 h-1 rounded-full bg-[#D4AF63]" />
                 {perk}
               </span>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Mobile Subtle Scroll Cue */}
+        <div className="relative z-10 md:hidden flex flex-col items-center gap-1.5 pb-1">
+          <span className="text-[9px] uppercase tracking-[0.28em] text-white/70">
+            Scroll To Explore
+          </span>
+          <motion.div
+            animate={{ y: [0, 5, 0] }}
+            transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+          >
+            <ChevronDown className="w-4 h-4 text-[#D4AF63]" />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Mobile Slide-Up Reservation Sheet */}
+      <AnimatePresence>
+        {mobileBookingOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMobileBookingOpen(false)}
+            className="md:hidden fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-end"
+          >
+            <motion.form
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 36 }}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleBookingSearch}
+              className="w-full bg-[#FAF8F5] border-t-2 border-[#AD8B3A] p-6 space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-[#E5DEC9] pb-3.5">
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.24em] text-[#9A7A32] font-semibold">
+                    Direct Reservation
+                  </div>
+                  <div className="font-serif text-2xl text-[#1A1816]">
+                    Select Your Dates
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileBookingOpen(false)}
+                  className="p-2 border border-[#DCD2BE] text-[#1A1816] cursor-pointer"
+                  aria-label="Close booking sheet"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="border border-[#DED5C3] bg-white p-3">
+                  <label className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-[#8C7A56] mb-1">
+                    Check-In
+                  </label>
+                  <input
+                    type="date"
+                    min={getOffsetDate(0)}
+                    value={checkIn}
+                    onChange={(e) => setCheckIn(e.target.value)}
+                    className="w-full text-sm font-medium bg-transparent focus:outline-none [color-scheme:light]"
+                  />
+                </div>
+                <div className="border border-[#DED5C3] bg-white p-3">
+                  <label className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-[#8C7A56] mb-1">
+                    Check-Out
+                  </label>
+                  <input
+                    type="date"
+                    min={checkIn || getOffsetDate(1)}
+                    value={checkOut}
+                    onChange={(e) => setCheckOut(e.target.value)}
+                    className="w-full text-sm font-medium bg-transparent focus:outline-none [color-scheme:light]"
+                  />
+                </div>
+              </div>
+
+              <div className="border border-[#DED5C3] bg-white p-3">
+                <label className="block text-[9px] uppercase tracking-[0.2em] font-semibold text-[#8C7A56] mb-1">
+                  Guests
+                </label>
+                <select
+                  value={guests}
+                  onChange={(e) => setGuests(Number(e.target.value))}
+                  className="w-full text-sm font-medium bg-transparent focus:outline-none"
+                >
+                  {[1, 2, 3, 4].map((g) => (
+                    <option key={g} value={g}>
+                      {g} {g === 1 ? "Adult Guest" : "Guests"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-4 bg-[#12110F] text-[#E5C987] text-xs uppercase tracking-[0.24em] font-bold"
+              >
+                View Guaranteed Direct Rates
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ================================================================= */}
+      {/* 2. EDITORIAL OPENING STATEMENT (TAJ-INSPIRED HERITAGE PAUSE)      */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 border-b border-[#EAE3D4]">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.7, ease: EASE_LUXURY }}
+          className="max-w-3xl mx-auto px-5 sm:px-8 text-center space-y-5"
+        >
+          <div className="flex items-center justify-center gap-4">
+            <span className="w-10 h-[1px] bg-[#AD8B3A]" />
+            <span className="text-[10px] uppercase tracking-[0.3em] text-[#9A7A32] font-semibold">
+              The Sanctuary
+            </span>
+            <span className="w-10 h-[1px] bg-[#AD8B3A]" />
+          </div>
+
+          <h2
+            className="text-2xl sm:text-4xl lg:text-[42px] font-normal uppercase tracking-[0.06em] leading-snug text-[#1A1816]"
+            style={{ fontFamily: "var(--font-hd-display), serif" }}
+          >
+            Where Heritage Warmth Meets Contemporary Stillness
+          </h2>
+
+          <p className="font-serif text-lg sm:text-xl text-[#57524B] leading-relaxed">
+            Crafted around sunlit limestone courtyards, private plunge pools,
+            and unhurried service—{HOTEL_BRAND.name} welcomes discerning
+            travellers with direct-stay privileges found nowhere on third-party
+            portals.
+          </p>
+        </motion.div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 3. EXCLUSIVELY FOR YOU — TOUCH-SWIPE OFFERS CAROUSEL              */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 bg-white border-b border-[#EAE3D4]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-3">
+                <span className="w-8 h-[1px] bg-[#AD8B3A]" />
+                <span className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
+                  Exclusively For You
+                </span>
+              </div>
+              <h2
+                className="text-2xl sm:text-4xl uppercase tracking-[0.06em] text-[#1A1816]"
+                style={{ fontFamily: "var(--font-hd-display), serif" }}
+              >
+                Curated Stays & Privileges
+              </h2>
+            </div>
+
+            {/* Desktop Carousel Arrows */}
+            <div className="hidden sm:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => scrollOffers("prev")}
+                aria-label="Previous offer"
+                className="w-11 h-11 border border-[#D8CEBA] hover:border-[#AD8B3A] hover:bg-[#12110F] hover:text-[#E5C987] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollOffers("next")}
+                aria-label="Next offer"
+                className="w-11 h-11 border border-[#D8CEBA] hover:border-[#AD8B3A] hover:bg-[#12110F] hover:text-[#E5C987] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Native Touch-Snap Horizontal Rail on Mobile & Desktop */}
+          <div
+            ref={offersScrollRef}
+            className="flex gap-5 sm:gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {CURATED_OFFERS.map((offer, idx) => (
+              <motion.article
+                key={offer.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{
+                  duration: 0.55,
+                  delay: idx * 0.08,
+                  ease: EASE_LUXURY,
+                }}
+                className="snap-start shrink-0 w-[82vw] sm:w-[370px] lg:w-[390px] group bg-[#FAF8F5] border border-[#E6DEC9] hover:border-[#AD8B3A] transition-colors flex flex-col justify-between"
+              >
+                <div>
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#1D1B18]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={offer.image}
+                      alt={offer.title}
+                      onError={(e) => applyHotelFallback(e, offer.fallback)}
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                    <span className="absolute top-4 left-4 px-3 py-1 bg-[#12110F]/85 backdrop-blur-sm border border-[#D4AF63]/40 text-[10px] uppercase tracking-[0.2em] text-[#E5C987] font-semibold">
+                      {offer.perk}
+                    </span>
+                  </div>
+
+                  <div className="p-6 space-y-3">
+                    <div className="text-[10px] uppercase tracking-[0.24em] text-[#9A7A32] font-semibold">
+                      {offer.tag}
+                    </div>
+                    <h3
+                      className="text-xl uppercase tracking-[0.04em] text-[#1A1816]"
+                      style={{ fontFamily: "var(--font-hd-display), serif" }}
+                    >
+                      {offer.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#5C574F] leading-relaxed">
+                      {offer.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-6 pb-6 pt-3 border-t border-[#EAE3D4] flex items-center justify-between">
+                  <Link
+                    href={offer.href}
+                    className="text-[11px] uppercase tracking-[0.22em] font-bold text-[#1A1816] group-hover:text-[#9A7A32] inline-flex items-center gap-2 transition-colors"
+                  >
+                    {offer.ctaLabel}
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                  <span className="w-6 h-[1px] bg-[#AD8B3A]/60 group-hover:w-10 transition-all" />
+                </div>
+              </motion.article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ================================================================ */}
-      {/* 2. SIGNATURE ACCOMMODATIONS PREVIEW (LIVE ADMIN RATE SYNC)       */}
-      {/* ================================================================ */}
-      <section className="py-20 sm:py-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="text-xs uppercase tracking-[0.22em] font-semibold text-[#9E7B4F]">
-                Accommodations
+      {/* ================================================================= */}
+      {/* 4. SUITES & PRIVATE VILLAS (LIVE-SYNCED TO OWNER PMS)             */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 bg-[#FAF8F5]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="flex items-center gap-3">
+                <span className="w-8 h-[1px] bg-[#AD8B3A]" />
+                <span className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
+                  Accommodations
+                </span>
               </div>
-              <h2 className="font-serif text-3xl sm:text-5xl font-medium text-[#1B241E] leading-tight">
-                Spaces Crafted for Deep Rest
+              <h2
+                className="text-2xl sm:text-4xl uppercase tracking-[0.06em] text-[#1A1816]"
+                style={{ fontFamily: "var(--font-hd-display), serif" }}
+              >
+                Suites & Private Villas
               </h2>
-              <p className="text-sm sm:text-base text-[#5C645E]">
-                Compare our guaranteed direct nightly tariffs against typical
-                third-party booking portals.
+              <p className="text-xs sm:text-sm text-[#5C574F] leading-relaxed">
+                Guaranteed direct nightly tariffs—live-synced with our property
+                desk and 18–22% lower than travel aggregators.
               </p>
             </div>
 
             <Link
               href="/hotel-demo/rooms"
-              className="self-start md:self-auto px-5 py-2.5 rounded-full bg-white border border-[#DED7C9] hover:border-[#1B241E] text-xs sm:text-sm font-semibold text-[#1B241E] inline-flex items-center gap-2 transition-colors"
+              className="self-start md:self-auto px-6 py-3 border border-[#1A1816] hover:bg-[#1A1816] hover:text-[#FAF8F5] text-[11px] uppercase tracking-[0.2em] font-semibold inline-flex items-center gap-2 transition-colors"
             >
-              View All Rooms & Villas
-              <ArrowRight className="w-4 h-4 text-[#9E7B4F]" />
+              Explore All Suites
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          {/* Mobile Horizontal Snap / Desktop Architectural 2-Col Grid */}
+          <div className="flex md:grid md:grid-cols-2 gap-5 lg:gap-8 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {DEMO_ROOMS.map((room, idx) => {
               const liveCtrl = pms.roomControls[room.id];
               const directRate = liveCtrl?.directRate ?? room.baseDirectRate;
@@ -255,16 +563,20 @@ export default function HotelDemoHomePage() {
               );
 
               return (
-                <motion.div
+                <motion.article
                   key={room.id}
-                  initial={{ opacity: 0, y: 14 }}
+                  initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-40px" }}
-                  transition={{ duration: 0.35, delay: idx * 0.05 }}
-                  className="group rounded-3xl bg-white border border-[#E8E2D6] overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{
+                    duration: 0.6,
+                    delay: idx * 0.07,
+                    ease: EASE_LUXURY,
+                  }}
+                  className="snap-start shrink-0 w-[85vw] md:w-auto group bg-white border border-[#E6DEC9] hover:border-[#AD8B3A] transition-colors flex flex-col justify-between shadow-[0_12px_36px_-26px_rgba(18,17,15,0.22)]"
                 >
                   <div>
-                    <div className="relative aspect-[16/10] bg-[#ECE6DB] overflow-hidden">
+                    <div className="relative aspect-[16/10] overflow-hidden bg-[#1D1B18]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={room.image}
@@ -272,53 +584,56 @@ export default function HotelDemoHomePage() {
                         onError={(e) =>
                           applyHotelFallback(e, room.fallbackImage)
                         }
-                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
 
                       <div className="absolute top-4 left-4 flex items-center gap-2">
-                        <span className="px-3 py-1 rounded-full bg-white/92 backdrop-blur-sm text-[11px] font-semibold text-[#1B241E]">
+                        <span className="px-3 py-1 bg-[#12110F]/80 backdrop-blur-sm text-[10px] uppercase tracking-[0.2em] text-[#E5C987] font-semibold">
                           {room.category}
                         </span>
                         {isPaused && (
-                          <span className="px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold">
-                            Paused by Front Desk
+                          <span className="px-3 py-1 bg-rose-700 text-white text-[10px] uppercase tracking-wider font-bold">
+                            Paused by Desk
                           </span>
                         )}
                       </div>
 
-                      <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-white/95">
+                      <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[11px] text-white/90 tracking-wide">
                         <span className="inline-flex items-center gap-1.5">
-                          <BedDouble className="w-3.5 h-3.5 text-[#DFC092]" />
+                          <BedDouble className="w-3.5 h-3.5 text-[#D4AF63]" />
                           {room.bedType} • {room.sizeSqFt}
                         </span>
                         <span>Up to {room.maxGuests} Guests</span>
                       </div>
                     </div>
 
-                    <div className="p-6 sm:p-7 space-y-3">
-                      <h3 className="font-serif text-2xl sm:text-3xl font-medium text-[#1B241E]">
+                    <div className="p-6 sm:p-7 space-y-2.5">
+                      <h3
+                        className="text-xl sm:text-2xl uppercase tracking-[0.04em] text-[#1A1816]"
+                        style={{ fontFamily: "var(--font-hd-display), serif" }}
+                      >
                         {room.name}
                       </h3>
-                      <p className="text-xs sm:text-sm text-[#5C645E] leading-relaxed">
+                      <p className="font-serif text-base sm:text-lg text-[#5C574F] leading-relaxed">
                         {room.tagline}
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-6 sm:px-7 pb-6 sm:pb-7 pt-4 border-t border-[#F1ECE2] flex flex-wrap items-center justify-between gap-4">
+                  <div className="px-6 sm:px-7 pb-6 sm:pb-7 pt-4 border-t border-[#EFE9DC] flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-[#8A7D6B] line-through">
+                        <span className="text-[11px] text-[#8E8577] line-through">
                           ₹{otaRate.toLocaleString("en-IN")} OTA
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold">
+                        <span className="text-[10px] uppercase tracking-wider font-bold text-[#0F6E4A]">
                           Save {room.otaMarkupPct}% Direct
                         </span>
                       </div>
-                      <div className="font-serif text-2xl font-semibold text-[#1B241E] mt-0.5">
+                      <div className="font-serif text-2xl sm:text-3xl font-semibold text-[#1A1816]">
                         ₹{directRate.toLocaleString("en-IN")}
-                        <span className="font-sans text-xs font-normal text-[#7B7468]">
+                        <span className="font-sans text-[11px] font-normal text-[#7B7468]">
                           {" "}
                           / night
                         </span>
@@ -326,201 +641,412 @@ export default function HotelDemoHomePage() {
                     </div>
 
                     {isPaused ? (
-                      <span className="px-5 py-2.5 rounded-full bg-stone-100 text-stone-400 text-xs font-semibold cursor-not-allowed">
+                      <span className="px-5 py-2.5 bg-stone-100 text-stone-400 text-[10px] uppercase tracking-[0.2em] font-bold">
                         Sold Out
                       </span>
                     ) : (
                       <Link
                         href={`/hotel-demo/book?room=${room.id}`}
-                        className="px-5 py-2.5 rounded-full bg-[#1B241E] hover:bg-[#111813] text-[#F7F4EE] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        className="px-5 py-3 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[10px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 transition-colors"
                       >
-                        Reserve Direct
-                        <ArrowRight className="w-3.5 h-3.5 text-[#DFC092]" />
+                        Reserve
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     )}
                   </div>
-                </motion.div>
+                </motion.article>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* ================================================================ */}
-      {/* 3. DINING, SPA & EVENTS — MULTI-PAGE EXPERIENCE STRIP            */}
-      {/* ================================================================ */}
-      <section className="py-20 sm:py-24 bg-white border-y border-[#EAE3D7]">
+      {/* ================================================================= */}
+      {/* 5. SIGNATURE CULINARY SHOWCASE (TAJ-INSPIRED DINING CHAPTER)      */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 bg-white border-y border-[#EAE3D4]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="max-w-2xl space-y-2">
-            <div className="text-xs uppercase tracking-[0.22em] font-semibold text-[#9E7B4F]">
-              Life at {HOTEL_BRAND.name}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="flex items-center gap-3">
+                <span className="w-8 h-[1px] bg-[#AD8B3A]" />
+                <span className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
+                  Signature Dining
+                </span>
+              </div>
+              <h2
+                className="text-2xl sm:text-4xl uppercase tracking-[0.06em] text-[#1A1816]"
+                style={{ fontFamily: "var(--font-hd-display), serif" }}
+              >
+                Our Culinary Destinations
+              </h2>
             </div>
-            <h2 className="font-serif text-3xl sm:text-5xl font-medium text-[#1B241E]">
-              Culinary Craft, Stillness & Gatherings
-            </h2>
+
+            {/* Interactive Venue Selector Tabs */}
+            <div className="flex border border-[#DFD6C3] bg-[#FAF8F5] p-1 w-fit">
+              {DINING_VENUES.map((venue, idx) => {
+                const active = activeVenueIdx === idx;
+                return (
+                  <button
+                    key={venue.id}
+                    type="button"
+                    onClick={() => setActiveVenueIdx(idx)}
+                    className={`relative px-4 py-2 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "text-[#12110F]"
+                        : "text-[#6D665C] hover:text-[#1A1816]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="hd-home-dining-tab"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 32,
+                        }}
+                        className="absolute inset-0 bg-[#AD8B3A]"
+                      />
+                    )}
+                    <span className="relative z-10">{venue.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                title: "Seasonal Dining & Roastery",
-                tag: "The Courtyard Kitchen",
-                desc: "Heirloom regional dishes, slow-fermented sourdough, and candlelit terrace tastings.",
-                href: "/hotel-demo/dining",
-                image: HOTEL_MEDIA.dining,
-                icon: Utensils,
-              },
-              {
-                title: "Botanical Spa & Sound Bath",
-                tag: "Wellness Sanctuary",
-                desc: "Warm basalt stone rituals, cedarwood therapies, and complimentary sunrise breathwork.",
-                href: "/hotel-demo/dining#wellness",
-                image: HOTEL_MEDIA.spa,
-                icon: Sparkles,
-              },
-              {
-                title: "Boardrooms & Celebrations",
-                tag: "Meetings & Retreats",
-                desc: "4K executive boardrooms and limestone courtyard pavilions with curated room blocks.",
-                href: "/hotel-demo/events",
-                image: HOTEL_MEDIA.conference,
-                icon: Compass,
-              },
-            ].map((exp) => {
-              const Icon = exp.icon;
-              return (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeVenue.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.35, ease: EASE_LUXURY }}
+              className="grid grid-cols-1 lg:grid-cols-12 border border-[#E6DEC9] bg-[#FAF8F5] overflow-hidden"
+            >
+              <div className="lg:col-span-6 relative min-h-[280px] sm:min-h-[380px] bg-[#1A1816] overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={activeVenue.image}
+                  alt={activeVenue.name}
+                  onError={(e) =>
+                    applyHotelFallback(e, HOTEL_MEDIA.heroFallback)
+                  }
+                  className="w-full h-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                <div className="absolute bottom-5 left-5 right-5 text-white">
+                  <div className="text-[10px] uppercase tracking-[0.24em] text-[#E5C987] font-semibold">
+                    {activeVenue.cuisine} • {activeVenue.hours}
+                  </div>
+                  <h3
+                    className="text-2xl sm:text-3xl uppercase tracking-[0.06em] mt-1"
+                    style={{ fontFamily: "var(--font-hd-display), serif" }}
+                  >
+                    {activeVenue.name}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-between space-y-6">
+                <div className="space-y-5">
+                  <p className="font-serif text-lg sm:text-xl text-[#4E4942] leading-relaxed">
+                    {activeVenue.subtitle}
+                  </p>
+
+                  <div className="divide-y divide-[#E7E0D0]">
+                    {activeVenue.dishes.slice(0, 3).map((dish) => (
+                      <div
+                        key={dish.name}
+                        className="py-3.5 first:pt-0 flex items-start justify-between gap-4"
+                      >
+                        <div>
+                          <div className="text-sm font-semibold text-[#1A1816]">
+                            {dish.name}
+                          </div>
+                          <div className="text-xs text-[#6B645A] mt-0.5">
+                            {dish.note}
+                          </div>
+                        </div>
+                        <span className="font-serif text-lg font-semibold text-[#9A7A32] shrink-0">
+                          {dish.price}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <Link
+                    href="/hotel-demo/dining"
+                    className="inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.22em] font-bold text-[#1A1816] hover:text-[#9A7A32] transition-colors"
+                  >
+                    Explore Full Menus & Reserve Table
+                    <ArrowRight className="w-4 h-4 text-[#AD8B3A]" />
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 6. EVENTS, CONFERENCES & TIMELESS WEDDINGS TRIPTYCH               */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 bg-[#FAF8F5]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <div className="flex items-center justify-center gap-3">
+              <span className="w-8 h-[1px] bg-[#AD8B3A]" />
+              <span className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
+                Events & Celebrations
+              </span>
+              <span className="w-8 h-[1px] bg-[#AD8B3A]" />
+            </div>
+            <h2
+              className="text-2xl sm:text-4xl uppercase tracking-[0.06em] text-[#1A1816]"
+              style={{ fontFamily: "var(--font-hd-display), serif" }}
+            >
+              Timeless Gatherings & Conferences
+            </h2>
+            <p className="font-serif text-lg text-[#5C574F]">
+              From intimate lantern-lit weddings to executive boardroom retreats
+              tailored down to the finest detail.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
+            {EVENT_SPACES.map((space, idx) => (
+              <motion.div
+                key={space.id}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{
+                  duration: 0.6,
+                  delay: idx * 0.08,
+                  ease: EASE_LUXURY,
+                }}
+              >
                 <Link
-                  key={exp.title}
-                  href={exp.href}
-                  className="group rounded-3xl overflow-hidden bg-[#F7F4EE] border border-[#E8E2D6] hover:border-[#9E7B4F] transition-all flex flex-col justify-between shadow-xs hover:shadow-lg"
+                  href="/hotel-demo/events"
+                  className="group relative block aspect-[4/5] sm:aspect-[3/4] overflow-hidden bg-[#1A1816] border border-[#E5DEC9]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={space.image}
+                    alt={space.name}
+                    onError={(e) =>
+                      applyHotelFallback(e, HOTEL_MEDIA.heroFallback)
+                    }
+                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-700 ease-out"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0C]/90 via-[#0F0E0C]/25 to-transparent" />
+
+                  <div className="absolute inset-x-0 bottom-0 p-6 space-y-2 text-white">
+                    <div className="text-[10px] uppercase tracking-[0.24em] text-[#E5C987] font-semibold">
+                      {space.tag} • {space.capacity}
+                    </div>
+                    <h3
+                      className="text-xl uppercase tracking-[0.05em]"
+                      style={{ fontFamily: "var(--font-hd-display), serif" }}
+                    >
+                      {space.name}
+                    </h3>
+                    <div className="pt-2 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-white/85 group-hover:text-[#E5C987] transition-colors">
+                      Discover Venue
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 7. DARK OBSIDIAN WELLNESS SANCTUARY (AMBIENT MOTION CHAPTER)      */}
+      {/* ================================================================= */}
+      <section className="relative bg-[#12110F] text-[#FAF8F5] overflow-hidden border-y border-[#AD8B3A]/30">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          {/* Left Ambient Spa Reel / Video */}
+          <div className="lg:col-span-6 relative min-h-[340px] sm:min-h-[460px]">
+            <CinematicReel
+              scenes={WELLNESS_SCENES}
+              videoSrc={HOTEL_MEDIA.wellnessVideo}
+              intervalMs={6000}
+            />
+            <div className="absolute bottom-6 left-6 z-10 px-4 py-2 bg-black/55 backdrop-blur-md border border-[#D4AF63]/40 text-[10px] uppercase tracking-[0.26em] text-[#E5C987]">
+              Heritage Healing & Botanicals
+            </div>
+          </div>
+
+          {/* Right Editorial Wellness Narrative & Rituals */}
+          <div className="lg:col-span-6 p-7 sm:p-12 lg:p-16 flex flex-col justify-center space-y-7">
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <span className="w-8 h-[1px] bg-[#D4AF63]" />
+                <span className="text-[10px] uppercase tracking-[0.3em] text-[#D4AF63] font-semibold">
+                  The Wellness Circle
+                </span>
+              </div>
+              <h2
+                className="text-3xl sm:text-4xl lg:text-5xl uppercase tracking-[0.06em] text-white leading-tight"
+                style={{ fontFamily: "var(--font-hd-display), serif" }}
+              >
+                Sanctuary For Mind, Body & Soul
+              </h2>
+              <p className="font-serif text-lg sm:text-xl text-white/75 leading-relaxed">
+                Blending timeless Indian botanical traditions with serene
+                contemporary therapies—warm stone rituals, rose hydrosols, and
+                sunrise garden breathwork.
+              </p>
+            </div>
+
+            <div className="divide-y divide-white/10 border-y border-white/10">
+              {SPA_RITUALS.map((ritual) => (
+                <div
+                  key={ritual.name}
+                  className="py-4 flex items-center justify-between gap-4"
                 >
                   <div>
-                    <div className="relative aspect-[4/3] overflow-hidden bg-[#E5DEC9]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={exp.image}
-                        alt={exp.title}
-                        onError={(e) =>
-                          applyHotelFallback(e, HOTEL_MEDIA.heroFallback)
-                        }
-                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                      />
+                    <div className="text-sm font-medium text-white">
+                      {ritual.name}
                     </div>
-                    <div className="p-6 space-y-2">
-                      <div className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] font-semibold text-[#9E7B4F]">
-                        <Icon className="w-3.5 h-3.5" />
-                        {exp.tag}
-                      </div>
-                      <h3 className="font-serif text-2xl font-medium text-[#1B241E]">
-                        {exp.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-[#5C645E] leading-relaxed">
-                        {exp.desc}
-                      </p>
+                    <div className="text-[11px] text-white/55 mt-0.5">
+                      {ritual.duration}
                     </div>
                   </div>
-
-                  <div className="px-6 pb-6 pt-3 text-xs font-semibold text-[#1B241E] group-hover:text-[#9E7B4F] inline-flex items-center gap-1.5 transition-colors">
-                    Discover More
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ================================================================ */}
-      {/* 4. DIRECT-VS-OTA OWNER ROI & PORTAL LAUNCHER                     */}
-      {/* ================================================================ */}
-      <section className="py-20 sm:py-24 bg-[#F7F4EE]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 space-y-5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1B241E]/10 text-[#1B241E] text-xs font-semibold">
-                <TrendingUp className="w-3.5 h-3.5 text-[#9E7B4F]" />
-                Built for Hoteliers & Direct Revenue
-              </div>
-              <h2 className="font-serif text-3xl sm:text-5xl font-medium text-[#1B241E] leading-[1.08]">
-                Turn Website Visitors Into Zero-Commission Bookings.
-              </h2>
-              <p className="text-sm sm:text-base text-[#5C645E] leading-relaxed">
-                Every stay reserved here feeds into a private Front-Desk PMS
-                while giving guests their own pre-arrival concierge login—zero
-                OTA commissions, higher upsell revenue.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                <Link
-                  href="/hotel-demo/guest"
-                  className="p-4 rounded-2xl bg-white border border-[#E6DFD3] hover:border-[#1B241E] shadow-xs transition-all group"
-                >
-                  <div className="flex items-center justify-between">
-                    <Coffee className="w-5 h-5 text-[#9E7B4F]" />
-                    <ArrowRight className="w-4 h-4 text-[#8A7D6B] group-hover:text-[#1B241E] group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                  <div className="text-sm font-bold text-[#1B241E] mt-3">
-                    Guest Portal
-                  </div>
-                  <div className="text-[11px] text-[#6B716C] mt-0.5">
-                    Voucher status & live concierge requests
-                  </div>
-                </Link>
-
-                <Link
-                  href="/hotel-demo/admin"
-                  className="p-4 rounded-2xl bg-amber-50/90 border border-amber-300/80 hover:border-amber-500 shadow-xs transition-all group"
-                >
-                  <div className="flex items-center justify-between">
-                    <Lock className="w-5 h-5 text-amber-800" />
-                    <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[9px] font-extrabold uppercase">
-                      Owner Only
-                    </span>
-                  </div>
-                  <div className="text-sm font-bold text-amber-950 mt-3">
-                    Owner / Front Desk PMS
-                  </div>
-                  <div className="text-[11px] text-amber-900/75 mt-0.5">
-                    Live rates, check-ins & OTA savings
-                  </div>
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {OWNER_ROI_HIGHLIGHTS.map((item, idx) => (
-                <div
-                  key={item.title}
-                  className="rounded-3xl bg-white border border-[#E8E2D6] p-6 space-y-2.5 shadow-xs"
-                >
-                  <div className="w-8 h-8 rounded-full bg-[#F4EFE6] text-[#9E7B4F] font-semibold text-xs flex items-center justify-center">
-                    0{idx + 1}
-                  </div>
-                  <h3 className="text-base font-bold text-[#1B241E]">
-                    {item.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#5C645E] leading-relaxed">
-                    {item.detail}
-                  </p>
+                  <span className="font-serif text-lg text-[#E5C987] shrink-0">
+                    {ritual.price}
+                  </span>
                 </div>
               ))}
             </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/hotel-demo/dining#wellness"
+                className="px-7 py-3.5 bg-[#AD8B3A] hover:bg-[#C5A049] text-[#12110F] text-[11px] uppercase tracking-[0.22em] font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                Explore Wellness
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                href="/hotel-demo/book"
+                className="px-6 py-3.5 border border-white/25 hover:border-[#D4AF63] text-white hover:text-[#E5C987] text-[11px] uppercase tracking-[0.22em] font-medium transition-colors"
+              >
+                Add To Stay
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ================================================================ */}
-      {/* 5. REVIEWS & ANIMATED FAQS                                       */}
-      {/* ================================================================ */}
-      <section className="py-20 sm:py-24 bg-white border-y border-[#EAE3D7]">
+      {/* ================================================================= */}
+      {/* 8. DIRECT REVENUE ENGINE & PORTAL ACCESS (FOR HOTEL OWNERS)       */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 bg-[#FAF8F5]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-5 space-y-5">
+            <div className="flex items-center gap-3">
+              <span className="w-8 h-[1px] bg-[#AD8B3A]" />
+              <span className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
+                Zero-Commission Platform
+              </span>
+            </div>
+
+            <h2
+              className="text-2xl sm:text-4xl uppercase tracking-[0.05em] text-[#1A1816] leading-snug"
+              style={{ fontFamily: "var(--font-hd-display), serif" }}
+            >
+              Crafted For Luxury Guests & Hoteliers Alike
+            </h2>
+
+            <p className="text-sm text-[#5C574F] leading-relaxed">
+              Every reservation placed on this website syncs directly into your
+              private Front-Desk PMS and unlocks a personalised pre-arrival
+              concierge portal for each guest.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+              <Link
+                href="/hotel-demo/guest"
+                className="p-5 bg-white border border-[#E5DEC9] hover:border-[#1A1816] transition-all group"
+              >
+                <div className="flex items-center justify-between">
+                  <Coffee className="w-4 h-4 text-[#AD8B3A]" />
+                  <ArrowRight className="w-4 h-4 text-[#8C7A56] group-hover:translate-x-0.5 transition-transform" />
+                </div>
+                <div className="text-xs uppercase tracking-[0.18em] font-bold text-[#1A1816] mt-3.5">
+                  Guest Portal
+                </div>
+                <div className="text-[11px] text-[#6B645A] mt-1">
+                  Stay voucher & live concierge
+                </div>
+              </Link>
+
+              <Link
+                href="/hotel-demo/admin"
+                className="p-5 bg-[#12110F] text-white border border-[#AD8B3A]/60 hover:bg-[#1E1C18] transition-all group"
+              >
+                <div className="flex items-center justify-between">
+                  <Lock className="w-4 h-4 text-[#E5C987]" />
+                  <span className="text-[9px] uppercase tracking-[0.2em] px-2 py-0.5 bg-[#AD8B3A] text-[#12110F] font-bold">
+                    Staff Only
+                  </span>
+                </div>
+                <div className="text-xs uppercase tracking-[0.18em] font-bold text-[#E5C987] mt-3.5">
+                  Owner PMS
+                </div>
+                <div className="text-[11px] text-white/65 mt-1">
+                  Live tariffs & OTA savings
+                </div>
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {OWNER_ROI_HIGHLIGHTS.map((item, idx) => (
+              <motion.div
+                key={item.title}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.5, delay: idx * 0.06 }}
+                className="bg-white border border-[#E6DEC9] p-6 space-y-2.5"
+              >
+                <div className="font-serif text-2xl italic text-[#AD8B3A]">
+                  0{idx + 1}
+                </div>
+                <h3 className="text-sm uppercase tracking-[0.12em] font-bold text-[#1A1816]">
+                  {item.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-[#5C574F] leading-relaxed">
+                  {item.detail}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================= */}
+      {/* 9. GUEST IMPRESSIONS & ANIMATED FAQS                              */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 bg-white border-y border-[#EAE3D4]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="space-y-8">
-            <div className="text-center max-w-2xl mx-auto space-y-2">
-              <div className="text-xs uppercase tracking-[0.22em] font-semibold text-[#9E7B4F]">
+            <div className="text-center max-w-xl mx-auto space-y-2">
+              <div className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
                 Guest Impressions (Example)
               </div>
-              <h2 className="font-serif text-3xl sm:text-5xl font-medium text-[#1B241E]">
+              <h2
+                className="text-2xl sm:text-4xl uppercase tracking-[0.06em] text-[#1A1816]"
+                style={{ fontFamily: "var(--font-hd-display), serif" }}
+              >
                 Words From Recent Stays
               </h2>
             </div>
@@ -529,26 +1055,26 @@ export default function HotelDemoHomePage() {
               {HOTEL_REVIEWS.map((review) => (
                 <div
                   key={review.author}
-                  className="rounded-3xl bg-[#F7F4EE] border border-[#E8E2D6] p-7 flex flex-col justify-between space-y-6"
+                  className="bg-[#FAF8F5] border border-[#E6DEC9] p-7 flex flex-col justify-between space-y-6"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center gap-1">
                       {Array.from({ length: review.rating }).map((_, i) => (
                         <Star
                           key={i}
-                          className="w-4 h-4 fill-[#C59B5F] text-[#C59B5F]"
+                          className="w-3.5 h-3.5 fill-[#AD8B3A] text-[#AD8B3A]"
                         />
                       ))}
                     </div>
-                    <p className="text-sm text-[#3E4741] leading-relaxed">
+                    <p className="font-serif text-lg text-[#35312C] leading-relaxed">
                       “{review.quote}”
                     </p>
                   </div>
-                  <div className="pt-4 border-t border-[#E6DFD3]">
-                    <div className="text-sm font-bold text-[#1B241E]">
+                  <div className="pt-4 border-t border-[#E6DEC9]">
+                    <div className="text-xs uppercase tracking-[0.16em] font-bold text-[#1A1816]">
                       {review.author}
                     </div>
-                    <div className="text-xs text-[#7B7468] mt-0.5">
+                    <div className="text-[11px] text-[#7B7468] mt-1">
                       {review.stayType} • Verified Direct Stay
                     </div>
                   </div>
@@ -557,39 +1083,35 @@ export default function HotelDemoHomePage() {
             </div>
           </div>
 
-          {/* Animated FAQ Accordion */}
+          {/* Minimal Editorial FAQ Accordion */}
           <div className="max-w-3xl mx-auto space-y-6">
-            <div className="text-center space-y-1.5">
-              <div className="text-xs uppercase tracking-[0.2em] font-semibold text-[#9E7B4F]">
+            <div className="text-center space-y-2">
+              <div className="text-[10px] uppercase tracking-[0.28em] text-[#9A7A32] font-semibold">
                 Before You Arrive
               </div>
-              <h3 className="font-serif text-3xl font-medium text-[#1B241E]">
+              <h3
+                className="text-2xl sm:text-3xl uppercase tracking-[0.06em] text-[#1A1816]"
+                style={{ fontFamily: "var(--font-hd-display), serif" }}
+              >
                 Frequently Asked Questions
               </h3>
             </div>
 
-            <div className="space-y-3">
+            <div className="divide-y divide-[#E5DEC9] border-y border-[#E5DEC9]">
               {HOTEL_FAQS.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <div
-                    key={faq.q}
-                    className={`rounded-2xl border transition-colors ${
-                      isOpen
-                        ? "bg-[#F7F4EE] border-[#9E7B4F]/50"
-                        : "bg-white border-[#E8E2D6] hover:border-[#CFC5B4]"
-                    }`}
-                  >
+                  <div key={faq.q}>
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                      className="w-full py-5 text-left flex items-center justify-between gap-4 cursor-pointer"
                     >
-                      <span className="text-sm sm:text-base font-semibold text-[#1B241E]">
+                      <span className="text-sm sm:text-base font-medium text-[#1A1816]">
                         {faq.q}
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#9E7B4F] shrink-0 transition-transform duration-200 ${
+                        className={`w-4 h-4 text-[#AD8B3A] shrink-0 transition-transform duration-300 ${
                           isOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -600,10 +1122,10 @@ export default function HotelDemoHomePage() {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2 }}
+                          transition={{ duration: 0.25 }}
                           className="overflow-hidden"
                         >
-                          <div className="px-5 pb-4 text-xs sm:text-sm text-[#5C645E] leading-relaxed">
+                          <div className="pb-5 text-xs sm:text-sm text-[#5C574F] leading-relaxed">
                             {faq.a}
                           </div>
                         </motion.div>
@@ -617,88 +1139,91 @@ export default function HotelDemoHomePage() {
         </div>
       </section>
 
-      {/* ================================================================ */}
-      {/* 6. NEUTRAL EXAMPLE LOCATION & CONTACT CARD                       */}
-      {/* ================================================================ */}
-      <section className="py-20 bg-[#F7F4EE]">
+      {/* ================================================================= */}
+      {/* 10. EXAMPLE LOCATION & ARRIVAL CONCIERGE CARD                     */}
+      {/* ================================================================= */}
+      <section className="py-16 sm:py-24 bg-[#FAF8F5]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 rounded-3xl bg-white border border-[#E8E2D6] overflow-hidden shadow-sm">
-            <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 bg-white border border-[#E5DEC9] overflow-hidden">
+            <div className="lg:col-span-6 p-7 sm:p-11 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4EFE6] text-[#9E7B4F] text-[11px] uppercase tracking-[0.18em] font-semibold">
-                  <MapPin className="w-3.5 h-3.5" />
-                  Example Location Placeholder
-                </span>
-                <h2 className="font-serif text-3xl sm:text-4xl font-medium text-[#1B241E]">
-                  Easily Customized to Your Property's Exact Address.
+                <div className="flex items-center gap-3">
+                  <span className="w-7 h-[1px] bg-[#AD8B3A]" />
+                  <span className="text-[10px] uppercase tracking-[0.26em] font-semibold text-[#9A7A32]">
+                    Example Location Placeholder
+                  </span>
+                </div>
+                <h2
+                  className="text-2xl sm:text-3xl uppercase tracking-[0.05em] text-[#1A1816]"
+                  style={{ fontFamily: "var(--font-hd-display), serif" }}
+                >
+                  Arrival & Directions
                 </h2>
-                <p className="text-sm text-[#5C645E] leading-relaxed">
-                  On your live deployment, this section displays your
-                  hotel's verified Google Maps pin, airport/railway driving
-                  distances, and direct reception hotline.
+                <p className="text-xs sm:text-sm text-[#5C574F] leading-relaxed">
+                  Easily tailored with your property's verified Google Maps
+                  pin, airport chauffeur timings, and direct reception desk.
                 </p>
 
-                <div className="space-y-3 pt-1 text-sm">
-                  <div className="flex items-start gap-3 text-[#2E3832]">
-                    <MapPin className="w-4 h-4 text-[#9E7B4F] shrink-0 mt-1" />
+                <div className="space-y-3 pt-2 text-xs sm:text-sm">
+                  <div className="flex items-start gap-3 text-[#2B2825]">
+                    <MapPin className="w-4 h-4 text-[#AD8B3A] shrink-0 mt-0.5" />
                     <span>{HOTEL_BRAND.address}</span>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-[#6B716C]">
-                    <Clock className="w-4 h-4 text-[#9E7B4F] shrink-0" />
+                  <div className="flex items-center gap-3 text-[#6B645A]">
+                    <Clock className="w-4 h-4 text-[#AD8B3A] shrink-0" />
                     <span>
                       Check-In {HOTEL_BRAND.checkInTime} • Check-Out{" "}
                       {HOTEL_BRAND.checkOutTime}
                     </span>
                   </div>
-                  <div className="flex items-center gap-3 text-sm font-semibold text-[#1B241E]">
-                    <Phone className="w-4 h-4 text-[#9E7B4F] shrink-0" />
+                  <div className="flex items-center gap-3 font-semibold text-[#1A1816]">
+                    <Phone className="w-4 h-4 text-[#AD8B3A] shrink-0" />
                     <span>{HOTEL_BRAND.phoneDisplay}</span>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-[#5C645E]">
-                    <Mail className="w-4 h-4 text-[#9E7B4F] shrink-0" />
+                  <div className="flex items-center gap-3 text-[#5C574F]">
+                    <Mail className="w-4 h-4 text-[#AD8B3A] shrink-0" />
                     <span>{HOTEL_BRAND.email}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   href="/hotel-demo/book"
-                  className="px-6 py-3 rounded-full bg-[#1B241E] hover:bg-[#111813] text-[#F7F4EE] text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                  className="px-6 py-3.5 bg-[#12110F] hover:bg-[#AD8B3A] text-[#FAF8F5] hover:text-[#12110F] text-[11px] uppercase tracking-[0.2em] font-bold inline-flex items-center gap-2 transition-colors"
                 >
-                  Reserve Your Stay
-                  <ArrowRight className="w-3.5 h-3.5 text-[#DFC092]" />
+                  Reserve Direct
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
-                <span className="px-4 py-3 rounded-full bg-[#F7F4EE] border border-[#E6DFD3] text-xs text-[#6B716C] inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#9E7B4F]" />
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#6B645A]">
+                  <ShieldCheck className="w-4 h-4 text-[#AD8B3A]" />
                   Best Direct Rate Guaranteed
                 </span>
               </div>
             </div>
 
-            {/* Clean Neutral Visual Location Preview */}
-            <div className="lg:col-span-6 relative min-h-[320px] bg-[#ECE6DB] overflow-hidden">
+            <div className="lg:col-span-6 relative min-h-[300px] bg-[#1A1816]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={HOTEL_MEDIA.lobby}
-                alt="Example Hotel arrival courtyard"
+                alt="Your Hotel Name grand arrival lobby (Example)"
                 onError={(e) => applyHotelFallback(e, HOTEL_MEDIA.heroFallback)}
                 className="w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#151D18]/85 via-[#151D18]/25 to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 rounded-2xl bg-white/95 backdrop-blur-md p-4 border border-[#E8E2D6] flex flex-wrap items-center justify-between gap-3 shadow-lg">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+              <div className="absolute bottom-5 left-5 right-5 bg-[#12110F]/90 backdrop-blur-md border border-[#AD8B3A]/40 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10px] uppercase tracking-widest font-bold text-[#9E7B4F]">
+                  <div className="text-[9px] uppercase tracking-[0.26em] text-[#E5C987] font-semibold">
                     Live Map Embed Slot (Example)
                   </div>
-                  <div className="text-xs sm:text-sm font-bold text-[#1B241E] mt-0.5">
+                  <div className="text-xs sm:text-sm font-medium text-white mt-0.5">
                     {HOTEL_BRAND.shortAddress}
                   </div>
-                  <div className="text-[11px] text-[#6B716C]">
+                  <div className="text-[11px] text-white/60">
                     {HOTEL_BRAND.landmark}
                   </div>
                 </div>
-                <span className="px-3 py-1.5 rounded-full bg-[#1B241E] text-[#DFC092] text-[11px] font-semibold">
+                <span className="px-3 py-1.5 bg-[#AD8B3A] text-[#12110F] text-[10px] uppercase tracking-[0.18em] font-bold">
                   Google Maps Ready
                 </span>
               </div>
