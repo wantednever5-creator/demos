@@ -26,7 +26,13 @@ function PayBridgeContent() {
   const amount = Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : 0;
   const invoiceNumber = searchParams.get("i") || "TS-2026";
   const clientName = searchParams.get("c") || "Valued Client";
-  const phase = searchParams.get("p") === "final" ? "final" : "advance";
+  const rawPhase = searchParams.get("p");
+  const phase: "advance" | "final" | "full" =
+    rawPhase === "final"
+      ? "final"
+      : rawPhase === "full"
+      ? "full"
+      : "advance";
 
   const [isAndroid, setIsAndroid] = useState(false);
   const [qrUrl, setQrUrl] = useState("");
@@ -36,26 +42,39 @@ function PayBridgeContent() {
     setIsAndroid(/android/i.test(navigator.userAgent));
   }, []);
 
+  const noteLabel =
+    phase === "final"
+      ? "Final Balance"
+      : phase === "full"
+      ? "Full Payment"
+      : "50pct Advance";
+
+  const phaseTitle =
+    phase === "final"
+      ? "Final 50% Balance"
+      : phase === "full"
+      ? "100% Full Settlement"
+      : "50% Advance Milestone";
+
   const links = useMemo(
     () =>
       buildUpiLinks({
         amount,
         invoiceNumber,
-        noteLabel: phase === "final" ? "Final Balance" : "50pct Advance",
+        noteLabel,
       }),
-    [amount, invoiceNumber, phase]
+    [amount, invoiceNumber, noteLabel]
   );
 
-  // Fallback link without locked amount (in case a bank/app blocks P2P pre-filled amounts)
   const openAmountLinks = useMemo(
     () =>
       buildUpiLinks({
         amount,
         invoiceNumber,
-        noteLabel: phase === "final" ? "Final Balance" : "50pct Advance",
+        noteLabel,
         includeAmount: false,
       }),
-    [amount, invoiceNumber, phase]
+    [amount, invoiceNumber, noteLabel]
   );
 
   useEffect(() => {
@@ -108,9 +127,7 @@ function PayBridgeContent() {
           <div className="rounded-xl bg-[#050505] border border-[#1f1f1f] p-4 flex items-center justify-between gap-3">
             <div>
               <div className="text-[10px] font-mono uppercase tracking-widest text-[#10b981] font-semibold">
-                {phase === "final"
-                  ? "Final 50% Balance"
-                  : "50% Advance Milestone"}
+                {phaseTitle}
               </div>
               <div className="text-xs text-[#888888] mt-0.5">{clientName}</div>
             </div>
@@ -130,7 +147,7 @@ function PayBridgeContent() {
             </div>
           </div>
 
-          {/* Scannable QR + Save to Gallery (100% Reliable on Every Phone) */}
+          {/* Scannable QR + Save to Gallery */}
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="p-3 rounded-xl bg-white shadow-lg">
               {qrUrl ? (
@@ -192,28 +209,23 @@ function PayBridgeContent() {
             </div>
           </div>
 
-          {/* 1-Tap Copy UPI ID + P2P Fallback */}
+          {/* Clean Copy Action without printing raw handle */}
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between gap-2 bg-[#050505] border border-[#222222] rounded-xl px-3.5 py-2.5 text-xs">
-              <span className="font-mono font-semibold text-white truncate">
-                {TAPECUT_UPI_ID}
-              </span>
-              <button
-                type="button"
-                onClick={() => copyText(TAPECUT_UPI_ID, "upi")}
-                className="px-2.5 py-1 rounded-md bg-[#161616] text-[#10b981] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
-              >
-                {copiedField === "upi" ? (
-                  <>
-                    <Check className="w-3 h-3" /> Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" /> Copy UPI ID
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => copyText(TAPECUT_UPI_ID, "upi")}
+              className="w-full py-2.5 px-3.5 rounded-xl bg-[#050505] hover:bg-[#111111] border border-[#222222] text-xs font-semibold text-[#10b981] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              {copiedField === "upi" ? (
+                <>
+                  <Check className="w-3.5 h-3.5" /> Payee UPI ID Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" /> Copy Tapecut Payee UPI ID
+                </>
+              )}
+            </button>
 
             <div className="text-[11px] text-[#737373] text-center leading-relaxed">
               If your UPI app declines the pre-filled link,{" "}

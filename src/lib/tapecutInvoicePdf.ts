@@ -27,6 +27,7 @@ export const SERVICE_TIERS = [
 export type DocumentMode =
   | "advance_invoice"
   | "final_invoice"
+  | "full_invoice"
   | "advance_receipt"
   | "full_receipt";
 
@@ -36,6 +37,7 @@ export interface TapecutDocPayload {
   issueDate: string;
   clientName: string;
   clientEmail?: string;
+  clientPhone?: string;
   serviceLabel: string;
   serviceSubtitle: string;
   totalAmount: number;
@@ -60,6 +62,16 @@ export function formatRupee(amount: number): string {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2,
   })}`;
+}
+
+function normalizeWhatsAppPhone(raw?: string): string {
+  const digits = (raw || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `91${digits.slice(1)}`;
+  }
+  return digits;
 }
 
 function buildUpiQuery(params: {
@@ -113,13 +125,20 @@ export function buildPayBridgeUrl(
       ? window.location.origin
       : TAPECUT_PUBLIC_ORIGIN);
 
+  const phaseParam =
+    payload.mode === "final_invoice"
+      ? "final"
+      : payload.mode === "full_invoice"
+      ? "full"
+      : "advance";
+
   const params = new URLSearchParams({
     a: Number.isInteger(payload.currentAmount)
       ? String(payload.currentAmount)
       : payload.currentAmount.toFixed(2),
     i: payload.invoiceNumber,
     c: payload.clientName.trim() || "Client",
-    p: payload.mode === "final_invoice" ? "final" : "advance",
+    p: phaseParam,
   });
   return `${base}/pay?${params.toString()}`;
 }
@@ -189,6 +208,28 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
       `Tapecut Studios`,
       `tapecut.info | ${TAPECUT_EMAIL}`,
     ];
+  } else if (payload.mode === "full_invoice") {
+    subject = `Invoice ${payload.invoiceNumber} — Full Project Settlement (100%) | Tapecut Studios`;
+    bodyLines = [
+      `Hi ${client},`,
+      ``,
+      `Thank you for partnering with Tapecut Studios. Please find attached your official invoice (${payload.invoiceNumber}) for ${payload.serviceLabel}.`,
+      ``,
+      `Billing Summary:`,
+      `• Total Project Fee (100% Settlement): ${formatInr(payload.totalAmount)}`,
+      `• Balance Remaining After Payment: INR 0.00`,
+      ``,
+      `Quick UPI Payment Link (Mobile & QR):`,
+      payLink,
+      ``,
+      `You can also scan the UPI QR code directly inside the attached PDF.`,
+      ``,
+      `Once completed, please reply with a screenshot or UTR reference and we will immediately send your official Paid-in-Full Receipt.`,
+      ``,
+      `Best regards,`,
+      `Tapecut Studios`,
+      `tapecut.info | ${TAPECUT_EMAIL}`,
+    ];
   } else if (payload.mode === "advance_receipt") {
     subject = `Payment Receipt ${payload.invoiceNumber} — 50% Advance Confirmed | Tapecut Studios`;
     bodyLines = [
@@ -249,12 +290,109 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
   );
 }
 
+export function buildWhatsAppDispatchUrl(payload: TapecutDocPayload): string {
+  const client = payload.clientName.trim() || "there";
+  const payLink = buildPayBridgeUrl(payload);
+  const phone = normalizeWhatsAppPhone(payload.clientPhone);
+
+  let lines: string[] = [];
+
+  if (payload.mode === "advance_invoice") {
+    lines = [
+      `Hi ${client},`,
+      ``,
+      `Sharing your official *Tapecut Studios* invoice (*${payload.invoiceNumber}*) for *${payload.serviceLabel}*.`,
+      ``,
+      `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
+      `• *50% Advance Due Now: ${formatInr(payload.currentAmount)}*`,
+      `• Remaining 50% on Handover: ${formatInr(payload.remainingAmount)}`,
+      ``,
+      `Pay quickly via UPI (Mobile & QR):`,
+      payLink,
+      ``,
+      `I am also attaching the PDF invoice here. Share a screenshot or UTR once done and we will send your Paid Receipt right away.`,
+    ];
+  } else if (payload.mode === "final_invoice") {
+    lines = [
+      `Hi ${client},`,
+      ``,
+      `Your project (*${payload.serviceLabel}*) is ready for handover! Sharing your final balance invoice (*${payload.invoiceNumber}*).`,
+      ``,
+      `• Total Project Fee: ${formatInr(payload.totalAmount)}`,
+      `• Advance Already Paid (50%): ${formatInr(payload.remainingAmount)}`,
+      `• *Final 50% Balance Due Now: ${formatInr(payload.currentAmount)}*`,
+      ``,
+      `Pay quickly via UPI (Mobile & QR):`,
+      payLink,
+      ``,
+      `PDF invoice attached. Once settled, we will send your Paid-in-Full Receipt and complete live deployment.`,
+    ];
+  } else if (payload.mode === "full_invoice") {
+    lines = [
+      `Hi ${client},`,
+      ``,
+      `Sharing your official *Tapecut Studios* invoice (*${payload.invoiceNumber}*) for *${payload.serviceLabel}*.`,
+      ``,
+      `• *Full Settlement Amount (100%): ${formatInr(payload.totalAmount)}*`,
+      `• Balance Remaining After Payment: INR 0.00`,
+      ``,
+      `Pay quickly via UPI (Mobile & QR):`,
+      payLink,
+      ``,
+      `I am attaching the PDF invoice right here. Share a screenshot or UTR once completed and we will issue your official Paid-in-Full Receipt.`,
+    ];
+  } else if (payload.mode === "advance_receipt") {
+    lines = [
+      `Hi ${client},`,
+      ``,
+      `Confirmed! We have received your *50% advance payment* for *${payload.serviceLabel}*.`,
+      ``,
+      `• Receipt No.: *${payload.invoiceNumber}*`,
+      `• Status: *PAID (50% Advance)*`,
+      `• Amount Received: *${formatInr(payload.currentAmount)}*`,
+      `• Remaining Balance (on Handover): ${formatInr(payload.remainingAmount)}`,
+      ...(payload.utrReference?.trim()
+        ? [`• UTR / Ref: ${payload.utrReference.trim()}`]
+        : []),
+      `• Date: ${payload.issueDate}`,
+      ``,
+      `Attaching your official Paid Receipt PDF for your records. Thank you for partnering with *Tapecut Studios*!`,
+    ];
+  } else {
+    lines = [
+      `Hi ${client},`,
+      ``,
+      `Thank you! Confirming *full settlement* for *${payload.serviceLabel}*.`,
+      ``,
+      `• Receipt No.: *${payload.invoiceNumber}*`,
+      `• Status: *PAID IN FULL*`,
+      `• Total Settled: *${formatInr(payload.totalAmount)}*`,
+      `• Balance Due: INR 0.00`,
+      ...(payload.utrReference?.trim()
+        ? [`• UTR / Ref: ${payload.utrReference.trim()}`]
+        : []),
+      `• Date: ${payload.issueDate}`,
+      ``,
+      `Attaching your official Paid-in-Full Receipt PDF. Thank you for trusting *Tapecut Studios*!`,
+    ];
+  }
+
+  const base = phone ? `https://wa.me/${phone}` : `https://wa.me/`;
+  return `${base}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
 export async function downloadTapecutDocumentPdf(
   payload: TapecutDocPayload
 ): Promise<void> {
   const receipt = isReceiptMode(payload.mode);
+  const fullOneTime = payload.mode === "full_invoice";
   const noteLabel =
-    payload.mode === "final_invoice" ? "Final Balance" : "50pct Advance";
+    payload.mode === "final_invoice"
+      ? "Final Balance"
+      : fullOneTime
+      ? "Full Payment"
+      : "50pct Advance";
+
   const upiLinks = buildUpiLinks({
     amount: payload.currentAmount,
     invoiceNumber: payload.invoiceNumber,
@@ -311,6 +449,8 @@ export async function downloadTapecutDocumentPdf(
       ? "PHASE 1 • 50% ADVANCE DUE"
       : payload.mode === "final_invoice"
       ? "PHASE 2 • FINAL 50% BALANCE DUE"
+      : payload.mode === "full_invoice"
+      ? "FULL SETTLEMENT • 100% DUE"
       : payload.mode === "advance_receipt"
       ? "CONFIRMED • 50% ADVANCE PAID"
       : "SETTLED • PAID IN FULL";
@@ -335,11 +475,18 @@ export async function downloadTapecutDocumentPdf(
   doc.setFontSize(13);
   doc.text(payload.clientName || "Valued Client", M, 148);
 
-  if (payload.clientEmail?.trim()) {
+  const clientContactLine = [
+    payload.clientPhone?.trim(),
+    payload.clientEmail?.trim(),
+  ]
+    .filter(Boolean)
+    .join("  •  ");
+
+  if (clientContactLine) {
     doc.setTextColor(163, 163, 163);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
-    doc.text(payload.clientEmail.trim(), M, 165);
+    doc.text(clientContactLine, M, 165);
   }
 
   doc.setTextColor(136, 136, 136);
@@ -398,7 +545,11 @@ export async function downloadTapecutDocumentPdf(
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
   doc.text(
-    receipt ? "SETTLEMENT VERIFICATION" : "MILESTONE TERMS (50 / 50)",
+    receipt
+      ? "SETTLEMENT VERIFICATION"
+      : fullOneTime
+      ? "PAYMENT TERMS (100% FULL)"
+      : "MILESTONE TERMS (50 / 50)",
     M,
     summaryTop + 14
   );
@@ -424,6 +575,11 @@ export async function downloadTapecutDocumentPdf(
         summaryTop + 84
       );
     }
+  } else if (fullOneTime) {
+    doc.text("• Single 100% full settlement invoice.", M, summaryTop + 34);
+    doc.text("• Covers complete design, build & launch.", M, summaryTop + 50);
+    doc.text("• Zero remaining balance after payment.", M, summaryTop + 66);
+    doc.text("• Paid-in-full receipt issued on transfer.", M, summaryTop + 82);
   } else {
     doc.text("• 50% advance initiates design & build.", M, summaryTop + 34);
     doc.text("• Remaining 50% is payable upon completion,", M, summaryTop + 50);
@@ -456,16 +612,21 @@ export async function downloadTapecutDocumentPdf(
       ? "Balance on Handover (50%)"
       : payload.mode === "final_invoice"
       ? "Advance Paid Earlier (50%)"
+      : payload.mode === "full_invoice"
+      ? "Balance After Payment"
       : payload.mode === "advance_receipt"
       ? "Remaining Balance (50%)"
       : "Remaining Balance";
+
+  const secondRowVal =
+    payload.mode === "full_invoice" || payload.mode === "full_receipt"
+      ? 0
+      : payload.remainingAmount;
+
   doc.text(secondRowLabel, cardX + 18, summaryTop + 48);
-  doc.text(
-    formatInr(payload.mode === "full_receipt" ? 0 : payload.remainingAmount),
-    R - 16,
-    summaryTop + 48,
-    { align: "right" }
-  );
+  doc.text(formatInr(secondRowVal), R - 16, summaryTop + 48, {
+    align: "right",
+  });
 
   doc.setDrawColor(38, 38, 38);
   doc.line(cardX + 16, summaryTop + 64, R - 16, summaryTop + 64);
@@ -475,6 +636,8 @@ export async function downloadTapecutDocumentPdf(
       ? "50% ADVANCE DUE NOW"
       : payload.mode === "final_invoice"
       ? "FINAL 50% DUE NOW"
+      : payload.mode === "full_invoice"
+      ? "FULL AMOUNT DUE NOW (100%)"
       : payload.mode === "advance_receipt"
       ? "AMOUNT PAID (50% ADVANCE)"
       : "TOTAL AMOUNT PAID";
@@ -489,7 +652,7 @@ export async function downloadTapecutDocumentPdf(
   doc.setFontSize(16);
   doc.text(
     formatInr(
-      payload.mode === "full_receipt"
+      payload.mode === "full_receipt" || payload.mode === "full_invoice"
         ? payload.totalAmount
         : payload.currentAmount
     ),
@@ -575,6 +738,8 @@ export async function downloadTapecutDocumentPdf(
     doc.text(
       payload.mode === "final_invoice"
         ? "Pay Final 50% Balance via UPI"
+        : fullOneTime
+        ? "Pay Full Amount (100%) via UPI"
         : "Pay 50% Advance via UPI",
       infoX,
       bottomTop + 38

@@ -14,6 +14,8 @@ import {
   Loader2,
   LogOut,
   Mail,
+  MessageCircle,
+  Phone,
   QrCode,
   Smartphone,
 } from "lucide-react";
@@ -25,13 +27,14 @@ import {
   buildGmailComposeUrl,
   buildPayBridgeUrl,
   buildUpiLinks,
+  buildWhatsAppDispatchUrl,
   downloadTapecutDocumentPdf,
   formatRupee,
   generateUpiQrDataUrl,
   isReceiptMode,
 } from "@/lib/tapecutInvoicePdf";
 
-const MODE_OPTIONS: {
+const INVOICE_MODES: {
   id: DocumentMode;
   label: string;
   shortDesc: string;
@@ -39,16 +42,30 @@ const MODE_OPTIONS: {
 }[] = [
   {
     id: "advance_invoice",
-    label: "50% Advance Invoice",
-    shortDesc: "Send upfront with UPI QR",
-    badge: "DUE",
+    label: "50% Advance",
+    shortDesc: "Upfront half + QR",
+    badge: "50%",
   },
   {
     id: "final_invoice",
-    label: "Final 50% Invoice",
-    shortDesc: "Collect remaining half",
-    badge: "DUE",
+    label: "Final 50%",
+    shortDesc: "Remaining half + QR",
+    badge: "50%",
   },
+  {
+    id: "full_invoice",
+    label: "100% Full Invoice",
+    shortDesc: "Pay full at once + QR",
+    badge: "100%",
+  },
+];
+
+const RECEIPT_MODES: {
+  id: DocumentMode;
+  label: string;
+  shortDesc: string;
+  badge: string;
+}[] = [
   {
     id: "advance_receipt",
     label: "50% Paid Receipt",
@@ -58,7 +75,7 @@ const MODE_OPTIONS: {
   {
     id: "full_receipt",
     label: "Paid in Full Receipt",
-    shortDesc: "Final settled invoice",
+    shortDesc: "Final 100% settled",
     badge: "PAID",
   },
 ];
@@ -66,7 +83,9 @@ const MODE_OPTIONS: {
 export default function InvoiceDeskClient() {
   const router = useRouter();
   const [mode, setMode] = useState<DocumentMode>("advance_invoice");
+  const [channel, setChannel] = useState<"whatsapp" | "gmail">("whatsapp");
   const [clientName, setClientName] = useState("Ankit Sharma");
+  const [clientPhone, setClientPhone] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [totalAmountInput, setTotalAmountInput] = useState("15000");
   const [tierId, setTierId] = useState<string>("3");
@@ -91,6 +110,8 @@ export default function InvoiceDeskClient() {
     () => Math.round((totalAmount - halfAmount) * 100) / 100,
     [totalAmount, halfAmount]
   );
+
+  const isFullAmountMode = mode === "full_invoice" || mode === "full_receipt";
 
   const selectedTier =
     SERVICE_TIERS.find((t) => t.id === tierId) || SERVICE_TIERS[2];
@@ -120,6 +141,7 @@ export default function InvoiceDeskClient() {
     const suffixMap: Record<DocumentMode, string> = {
       advance_invoice: "A",
       final_invoice: "F",
+      full_invoice: "100",
       advance_receipt: "RA",
       full_receipt: "RF",
     };
@@ -133,11 +155,12 @@ export default function InvoiceDeskClient() {
       issueDate,
       clientName: clientName.trim() || "Valued Client",
       clientEmail: clientEmail.trim(),
+      clientPhone: clientPhone.trim(),
       serviceLabel,
       serviceSubtitle,
       totalAmount,
-      currentAmount: mode === "full_receipt" ? totalAmount : halfAmount,
-      remainingAmount: mode === "full_receipt" ? 0 : remainingHalf,
+      currentAmount: isFullAmountMode ? totalAmount : halfAmount,
+      remainingAmount: isFullAmountMode ? 0 : remainingHalf,
       utrReference: utrReference.trim(),
     }),
     [
@@ -146,9 +169,11 @@ export default function InvoiceDeskClient() {
       issueDate,
       clientName,
       clientEmail,
+      clientPhone,
       serviceLabel,
       serviceSubtitle,
       totalAmount,
+      isFullAmountMode,
       halfAmount,
       remainingHalf,
       utrReference,
@@ -163,13 +188,21 @@ export default function InvoiceDeskClient() {
         amount: payload.currentAmount,
         invoiceNumber: payload.invoiceNumber,
         noteLabel:
-          payload.mode === "final_invoice" ? "Final Balance" : "50pct Advance",
+          payload.mode === "final_invoice"
+            ? "Final Balance"
+            : payload.mode === "full_invoice"
+            ? "Full Payment"
+            : "50pct Advance",
       }),
     [payload.currentAmount, payload.invoiceNumber, payload.mode]
   );
 
   const payBridgeUrl = useMemo(() => buildPayBridgeUrl(payload), [payload]);
   const gmailUrl = useMemo(() => buildGmailComposeUrl(payload), [payload]);
+  const whatsappUrl = useMemo(
+    () => buildWhatsAppDispatchUrl(payload),
+    [payload]
+  );
 
   useEffect(() => {
     if (receipt || payload.currentAmount <= 0) {
@@ -204,10 +237,11 @@ export default function InvoiceDeskClient() {
     }
   };
 
-  const handleDownloadAndOpenGmail = async () => {
+  const handleDownloadAndDispatch = async () => {
     if (totalAmount <= 0) return;
     await handleDownloadPdf();
-    window.open(gmailUrl, "_blank", "noopener,noreferrer");
+    const targetUrl = channel === "whatsapp" ? whatsappUrl : gmailUrl;
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleCopyUpi = async () => {
@@ -241,7 +275,7 @@ export default function InvoiceDeskClient() {
 
         <div className="flex items-center gap-2.5">
           <span className="hidden sm:inline-block px-2.5 py-1 rounded-md bg-[#10b981]/10 border border-[#10b981]/25 font-mono text-[11px] text-[#10b981]">
-            {TAPECUT_UPI_ID}
+            {invoiceNumber}
           </span>
           <button
             type="button"
@@ -259,35 +293,59 @@ export default function InvoiceDeskClient() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Form */}
           <section className="lg:col-span-7 rounded-2xl bg-[#0c0c0c] border border-[#222222] p-6 space-y-6">
-            <div className="space-y-2.5">
+            {/* 1. Document Type: Invoices vs Receipts */}
+            <div className="space-y-3">
               <label className="block text-[11px] font-mono uppercase tracking-widest text-[#888888]">
-                1. Document Type
+                1. Request Payment (Invoices)
               </label>
-              <div className="grid grid-cols-2 gap-2.5">
-                {MODE_OPTIONS.map((opt) => {
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {INVOICE_MODES.map((opt) => {
                   const active = mode === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setMode(opt.id)}
-                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        active
+                          ? "bg-[#10b981]/12 border-[#10b981] text-white"
+                          : "bg-[#050505] border-[#222222] text-[#a3a3a3] hover:border-[#383838]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-xs font-bold">{opt.label}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#1f1f1f] text-[#a3a3a3] font-mono text-[9px] font-bold">
+                          {opt.badge}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[#737373] mt-1">
+                        {opt.shortDesc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label className="block text-[11px] font-mono uppercase tracking-widest text-[#888888] pt-1">
+                Payment Confirmed (Paid Receipts)
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                {RECEIPT_MODES.map((opt) => {
+                  const active = mode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setMode(opt.id)}
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         active
                           ? "bg-[#10b981]/12 border-[#10b981] text-white"
                           : "bg-[#050505] border-[#222222] text-[#a3a3a3] hover:border-[#383838]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs sm:text-sm font-bold">
-                          {opt.label}
-                        </span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-bold ${
-                            opt.badge === "PAID"
-                              ? "bg-[#10b981] text-[#050505]"
-                              : "bg-[#1f1f1f] text-[#a3a3a3]"
-                          }`}
-                        >
+                        <span className="text-xs font-bold">{opt.label}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#10b981] text-[#050505] font-mono text-[9px] font-bold">
                           {opt.badge}
                         </span>
                       </div>
@@ -300,6 +358,7 @@ export default function InvoiceDeskClient() {
               </div>
             </div>
 
+            {/* 2. Client & Fee */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-[11px] font-mono uppercase tracking-widest text-[#888888] mb-1.5">
@@ -329,6 +388,7 @@ export default function InvoiceDeskClient() {
               </div>
             </div>
 
+            {/* 3. Service Scope */}
             <div className="space-y-3">
               <div>
                 <label className="block text-[11px] font-mono uppercase tracking-widest text-[#888888] mb-1.5">
@@ -359,19 +419,86 @@ export default function InvoiceDeskClient() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-[11px] font-mono uppercase tracking-widest text-[#888888] mb-1.5">
-                  Client Email{" "}
-                  <span className="normal-case text-[#5c5c5c]">(Optional)</span>
+            {/* 4. Delivery Channel Switcher + Contact Inputs */}
+            <div className="space-y-4 pt-2 border-t border-[#1e1e1e]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <label className="text-[11px] font-mono uppercase tracking-widest text-[#888888]">
+                  2. Send Via
                 </label>
-                <input
-                  type="email"
-                  value={clientEmail}
-                  onChange={(e) => setClientEmail(e.target.value)}
-                  placeholder="Leave blank to type in Gmail"
-                  className="w-full bg-[#050505] border border-[#262626] focus:border-[#10b981] rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-[#525252] focus:outline-none"
-                />
+                <div className="inline-flex p-1 rounded-xl bg-[#050505] border border-[#222222]">
+                  <button
+                    type="button"
+                    onClick={() => setChannel("whatsapp")}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      channel === "whatsapp"
+                        ? "bg-[#10b981] text-[#050505]"
+                        : "text-[#888888] hover:text-white"
+                    }`}
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChannel("gmail")}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      channel === "gmail"
+                        ? "bg-[#10b981] text-[#050505]"
+                        : "text-[#888888] hover:text-white"
+                    }`}
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    Gmail
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-mono uppercase tracking-widest text-[#888888] mb-1.5">
+                    WhatsApp Number{" "}
+                    <span className="normal-case text-[#5c5c5c]">
+                      (10 digits or +code)
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-[#666666] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="tel"
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      placeholder="e.g. 9876543210"
+                      className={`w-full bg-[#050505] border rounded-xl pl-10 pr-3.5 py-3 text-sm font-mono text-white placeholder:text-[#525252] focus:outline-none ${
+                        channel === "whatsapp"
+                          ? "border-[#10b981]/60 focus:border-[#10b981]"
+                          : "border-[#262626] focus:border-[#10b981]"
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono uppercase tracking-widest text-[#888888] mb-1.5">
+                    Client Email{" "}
+                    <span className="normal-case text-[#5c5c5c]">
+                      (Optional)
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#666666] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="email"
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
+                      placeholder="Leave blank to enter in Gmail"
+                      className={`w-full bg-[#050505] border rounded-xl pl-10 pr-3.5 py-3 text-sm text-white placeholder:text-[#525252] focus:outline-none ${
+                        channel === "gmail"
+                          ? "border-[#10b981]/60 focus:border-[#10b981]"
+                          : "border-[#262626] focus:border-[#10b981]"
+                      }`}
+                    />
+                  </div>
+                </div>
               </div>
 
               {receipt && (
@@ -393,17 +520,25 @@ export default function InvoiceDeskClient() {
               )}
             </div>
 
+            {/* Action Buttons */}
             <div className="pt-2 space-y-3 border-t border-[#1e1e1e]">
               <button
                 type="button"
                 disabled={downloading || totalAmount <= 0}
-                onClick={handleDownloadAndOpenGmail}
+                onClick={handleDownloadAndDispatch}
                 className="w-full py-4 rounded-xl bg-[#10b981] hover:bg-[#0ea472] disabled:opacity-50 text-[#050505] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-[0_0_28px_rgba(16,185,129,0.22)]"
               >
                 {downloading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Generating PDF...
+                  </>
+                ) : channel === "whatsapp" ? (
+                  <>
+                    <MessageCircle className="w-4 h-4" />
+                    Download {receipt ? "Paid Receipt" : "Invoice"} PDF &
+                    Open WhatsApp
+                    <ExternalLink className="w-4 h-4" />
                   </>
                 ) : (
                   <>
@@ -415,27 +550,43 @@ export default function InvoiceDeskClient() {
                 )}
               </button>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
                   type="button"
                   disabled={downloading || totalAmount <= 0}
                   onClick={handleDownloadPdf}
-                  className="py-3 px-4 rounded-xl bg-[#141414] hover:bg-[#1c1c1c] border border-[#2a2a2a] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-50"
+                  className="py-3 px-3 rounded-xl bg-[#141414] hover:bg-[#1c1c1c] border border-[#2a2a2a] text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
                 >
-                  <Download className="w-4 h-4 text-[#10b981]" />
-                  Download PDF Only
+                  <Download className="w-3.5 h-3.5 text-[#10b981]" />
+                  PDF Only
                 </button>
+
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-3 px-3 rounded-xl bg-[#141414] hover:bg-[#1c1c1c] border border-[#2a2a2a] text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 text-[#10b981]" />
+                  WhatsApp Only
+                </a>
 
                 <a
                   href={gmailUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-3 px-4 rounded-xl bg-[#141414] hover:bg-[#1c1c1c] border border-[#2a2a2a] text-xs font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors"
+                  className="py-3 px-3 rounded-xl bg-[#141414] hover:bg-[#1c1c1c] border border-[#2a2a2a] text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
-                  <Mail className="w-4 h-4 text-[#10b981]" />
-                  Open Gmail Only
+                  <Mail className="w-3.5 h-3.5 text-[#10b981]" />
+                  Gmail Only
                 </a>
               </div>
+
+              <p className="text-[11px] text-[#737373] text-center">
+                {channel === "whatsapp"
+                  ? "WhatsApp opens directly to the client's chat with the message & payment link ready — just attach the downloaded PDF."
+                  : "Gmail opens with Subject & full message ready — just verify the client's email and attach the downloaded PDF."}
+              </p>
             </div>
           </section>
 
@@ -474,7 +625,7 @@ export default function InvoiceDeskClient() {
                 </div>
                 <div className="flex justify-between text-xs text-[#888888]">
                   <span>
-                    {mode === "full_receipt"
+                    {isFullAmountMode
                       ? "Remaining Balance"
                       : "Other 50% Milestone"}
                   </span>
@@ -490,6 +641,8 @@ export default function InvoiceDeskClient() {
                         ? "50% Advance Due"
                         : mode === "final_invoice"
                         ? "Final 50% Due"
+                        : mode === "full_invoice"
+                        ? "100% Full Due"
                         : mode === "advance_receipt"
                         ? "50% Advance Paid"
                         : "Paid In Full"}
@@ -515,8 +668,8 @@ export default function InvoiceDeskClient() {
                         )} REMAINING`}
                   </div>
                   <p className="text-xs text-[#a7f3d0]">
-                    PDF prints with an official emerald PAID stamp and UPI
-                    settlement details.
+                    PDF prints with an official emerald PAID stamp and clean
+                    Tapecut Studios branding.
                   </p>
                 </div>
               ) : (
@@ -537,8 +690,8 @@ export default function InvoiceDeskClient() {
                   </div>
 
                   <div className="w-full flex items-center justify-between gap-2 bg-[#0f0f0f] border border-[#262626] rounded-lg px-3 py-2 text-xs">
-                    <span className="font-mono text-white truncate">
-                      {TAPECUT_UPI_ID}
+                    <span className="font-mono text-[#a3a3a3] truncate">
+                      Internal UPI: {TAPECUT_UPI_ID}
                     </span>
                     <button
                       type="button"
