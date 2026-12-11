@@ -21,8 +21,8 @@
     reviewCount: 51,
     agency: {
     name: "Tapecut Studios",
-    site: "https://tapcut.info",
-    siteDisplay: "tapcut.info",
+    site: "https://tapecut.info",
+    siteDisplay: "tapecut.info",
     phone: "7983115325",
     whatsapp: "917983115325",
   },

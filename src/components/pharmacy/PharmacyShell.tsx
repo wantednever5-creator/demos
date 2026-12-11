@@ -276,7 +276,7 @@ export default function PharmacyShell({
             <span>
               Demo by{" "}
               <a
-                href="https://tapcut.info"
+                href="https://tapecut.info"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-semibold text-[#007A53] underline underline-offset-2"

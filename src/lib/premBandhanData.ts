@@ -20,8 +20,8 @@ export const PREM_VENUE = {
   reviewCount: 91,
   agency: {
     name: "Tapecut Studios",
-    site: "https://tapcut.info",
-    siteDisplay: "tapcut.info",
+    site: "https://tapecut.info",
+    siteDisplay: "tapecut.info",
     whatsapp: "917983115325",
   },
 } as const;

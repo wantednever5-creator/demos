@@ -25,8 +25,8 @@ export const DENTAL_CLINIC = {
   parking: ["Free Parking Lot", "On-Site Parking", "Free Street Parking"],
   agency: {
     name: "Tapecut Studios",
-    site: "https://tapcut.info",
-    siteDisplay: "tapcut.info",
+    site: "https://tapecut.info",
+    siteDisplay: "tapecut.info",
     whatsapp: "917983115325",
   },
 } as const;

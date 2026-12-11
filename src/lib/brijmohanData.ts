@@ -26,8 +26,8 @@ export const BM_VENUE = {
   ],
   agency: {
     name: "Tapecut Studios",
-    site: "https://tapcut.info",
-    siteDisplay: "tapcut.info",
+    site: "https://tapecut.info",
+    siteDisplay: "tapecut.info",
     whatsapp: "917983115325",
   },
 } as const;
