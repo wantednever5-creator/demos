@@ -37,7 +37,7 @@ export const HOTEL_BRAND = {
 export const HOTEL_MEDIA = {
   // Royalty-free ambient clips (silently falls back to 60fps Ken Burns cinema reel if blocked/offline)
   // You can also drop your own .mp4 into /public/videos/hotel-hero.mp4 and swap this path
-  heroVideo: "/videos/your-video.mp4",
+  heroVideo: "/videos/hotel-hero.mp4",
   wellnessVideo:
     "https://assets.mixkit.co/videos/42646/42646-720.mp4",
   hero: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1920&q=85",
