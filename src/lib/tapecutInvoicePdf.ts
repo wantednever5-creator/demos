@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 
 export const TAPECUT_UPI_ID = "manasnegi261-2@oksbi";
 export const TAPECUT_EMAIL = "workplace4568@gmail.com";
+export const TAPECUT_PUBLIC_ORIGIN = "https://demos-one-livid.vercel.app";
 
 export const SERVICE_TIERS = [
   {
@@ -38,7 +39,7 @@ export interface TapecutDocPayload {
   serviceLabel: string;
   serviceSubtitle: string;
   totalAmount: number;
-  currentAmount: number; // 50% advance or 50% final (or 100% if full receipt)
+  currentAmount: number;
   remainingAmount: number;
   utrReference?: string;
 }
@@ -61,34 +62,73 @@ export function formatRupee(amount: number): string {
   })}`;
 }
 
-// Uses strict %20 encoding (never '+') so GPay, PhonePe & Paytm parse it cleanly
-export function buildUpiDeepLink(params: {
+function buildUpiQuery(params: {
   amount: number;
   invoiceNumber: string;
-  mode: DocumentMode;
+  noteLabel: string;
+  includeAmount?: boolean;
 }): string {
   const amt = Number.isInteger(params.amount)
     ? String(params.amount)
     : params.amount.toFixed(2);
-  const tag =
-    params.mode === "final_invoice" ? "Final Balance" : "50pct Advance";
   const cleanInv = params.invoiceNumber.replace(/[^A-Za-z0-9]/g, "");
-  const note = `Tapecut ${cleanInv} ${tag}`;
+  const note = `Tapecut ${cleanInv} ${params.noteLabel}`.trim();
 
-  return (
-    `upi://pay?pa=${encodeURIComponent(TAPECUT_UPI_ID)}` +
-    `&pn=${encodeURIComponent("Tapecut Studios")}` +
-    `&am=${encodeURIComponent(amt)}` +
-    `&cu=INR` +
-    `&tn=${encodeURIComponent(note)}`
-  );
+  const parts = [
+    `pa=${encodeURIComponent(TAPECUT_UPI_ID)}`,
+    `pn=${encodeURIComponent("Tapecut Studios")}`,
+  ];
+  if (params.includeAmount !== false && params.amount > 0) {
+    parts.push(`am=${encodeURIComponent(amt)}`);
+  }
+  parts.push(`cu=INR`);
+  parts.push(`tn=${encodeURIComponent(note)}`);
+  return parts.join("&");
+}
+
+export function buildUpiLinks(params: {
+  amount: number;
+  invoiceNumber: string;
+  noteLabel: string;
+  includeAmount?: boolean;
+}) {
+  const query = buildUpiQuery(params);
+  return {
+    standard: `upi://pay?${query}`,
+    androidIntent: `intent://pay?${query}#Intent;scheme=upi;end`,
+    gpay: `tez://upi/pay?${query}`,
+    phonepe: `phonepe://pay?${query}`,
+    paytm: `paytmmp://pay?${query}`,
+  };
+}
+
+export function buildPayBridgeUrl(
+  payload: TapecutDocPayload,
+  originOverride?: string
+): string {
+  const base =
+    originOverride ||
+    (typeof window !== "undefined" &&
+    window.location.origin.startsWith("https://")
+      ? window.location.origin
+      : TAPECUT_PUBLIC_ORIGIN);
+
+  const params = new URLSearchParams({
+    a: Number.isInteger(payload.currentAmount)
+      ? String(payload.currentAmount)
+      : payload.currentAmount.toFixed(2),
+    i: payload.invoiceNumber,
+    c: payload.clientName.trim() || "Client",
+    p: payload.mode === "final_invoice" ? "final" : "advance",
+  });
+  return `${base}/pay?${params.toString()}`;
 }
 
 export async function generateUpiQrDataUrl(upiLink: string): Promise<string> {
   return QRCode.toDataURL(upiLink, {
     errorCorrectionLevel: "H",
     margin: 2,
-    width: 360,
+    width: 400,
     color: {
       dark: "#000000",
       light: "#ffffff",
@@ -97,8 +137,8 @@ export async function generateUpiQrDataUrl(upiLink: string): Promise<string> {
 }
 
 export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
-  const receipt = isReceiptMode(payload.mode);
   const client = payload.clientName.trim() || "Client";
+  const payLink = buildPayBridgeUrl(payload);
 
   let subject = "";
   let bodyLines: string[] = [];
@@ -115,8 +155,10 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
       `• 50% Advance Due Now: ${formatInr(payload.currentAmount)}`,
       `• Remaining 50% Balance (Due on Completion): ${formatInr(payload.remainingAmount)}`,
       ``,
-      `How to Pay:`,
-      `Scan the UPI QR code included inside the attached PDF, or transfer directly to our UPI ID: ${TAPECUT_UPI_ID}`,
+      `Quick UPI Payment Link (Mobile & QR):`,
+      payLink,
+      ``,
+      `You can also scan the UPI QR code directly inside the attached PDF.`,
       ``,
       `Once completed, simply reply with a screenshot or UTR reference and we will share your official payment receipt and kick off production immediately.`,
       ``,
@@ -136,10 +178,12 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
       `• Advance Already Received (50%): ${formatInr(payload.remainingAmount)}`,
       `• Final 50% Balance Due Now: ${formatInr(payload.currentAmount)}`,
       ``,
-      `How to Pay:`,
-      `Scan the UPI QR code inside the attached PDF, or pay via UPI ID: ${TAPECUT_UPI_ID}`,
+      `Quick UPI Payment Link (Mobile & QR):`,
+      payLink,
       ``,
-      `Upon settlement, we will send your final Paid Receipt and complete live deployment.`,
+      `You can also scan the UPI QR code directly inside the attached PDF.`,
+      ``,
+      `Upon settlement, we will share your Paid-in-Full Receipt and complete live deployment.`,
       ``,
       `Best regards,`,
       `Tapecut Studios`,
@@ -156,7 +200,7 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
       `• Status: PAID (50% Advance Confirmed)`,
       `• Amount Received: ${formatInr(payload.currentAmount)}`,
       `• Remaining Balance (Due on Handover): ${formatInr(payload.remainingAmount)}`,
-      `• Payment Mode: UPI (${TAPECUT_UPI_ID})`,
+      `• Payment Mode: Direct UPI`,
       ...(payload.utrReference?.trim()
         ? [`• UTR / Reference: ${payload.utrReference.trim()}`]
         : []),
@@ -179,13 +223,13 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
       `• Status: PAID IN FULL`,
       `• Total Project Fee Settled: ${formatInr(payload.totalAmount)}`,
       `• Balance Remaining: INR 0.00`,
-      `• Payment Mode: UPI (${TAPECUT_UPI_ID})`,
+      `• Payment Mode: Direct UPI`,
       ...(payload.utrReference?.trim()
         ? [`• UTR / Reference: ${payload.utrReference.trim()}`]
         : []),
       `• Date: ${payload.issueDate}`,
       ``,
-      `Thank you for trusting Tapecut Studios. Feel free to reach out anytime for future updates or support.`,
+      `Thank you for trusting Tapecut Studios. Reach out anytime for future updates or support.`,
       ``,
       `Best regards,`,
       `Tapecut Studios`,
@@ -197,7 +241,6 @@ export function buildGmailComposeUrl(payload: TapecutDocPayload): string {
     ? `&to=${encodeURIComponent(payload.clientEmail.trim())}`
     : "";
 
-  // Uses Gmail Web Compose with subject & body pre-filled; user just types/verifies recipient & attaches PDF
   return (
     `https://mail.google.com/mail/?view=cm&fs=1` +
     toParam +
@@ -210,12 +253,17 @@ export async function downloadTapecutDocumentPdf(
   payload: TapecutDocPayload
 ): Promise<void> {
   const receipt = isReceiptMode(payload.mode);
-  const upiLink = buildUpiDeepLink({
+  const noteLabel =
+    payload.mode === "final_invoice" ? "Final Balance" : "50pct Advance";
+  const upiLinks = buildUpiLinks({
     amount: payload.currentAmount,
     invoiceNumber: payload.invoiceNumber,
-    mode: payload.mode,
+    noteLabel,
   });
-  const qrDataUrl = receipt ? null : await generateUpiQrDataUrl(upiLink);
+  const payBridgeUrl = buildPayBridgeUrl(payload);
+  const qrDataUrl = receipt
+    ? null
+    : await generateUpiQrDataUrl(upiLinks.standard);
 
   const doc = new jsPDF({
     orientation: "portrait",
@@ -226,16 +274,16 @@ export async function downloadTapecutDocumentPdf(
   const W = 612;
   const H = 792;
   const M = 48;
-  const R = W - M; // 564
+  const R = W - M;
 
-  // 1. Pitch-Black Background (#050505) + Emerald Top Bar (#10b981)
+  // Pitch-Black Background (#050505) + Top Emerald Accent
   doc.setFillColor(5, 5, 5);
   doc.rect(0, 0, W, H, "F");
 
   doc.setFillColor(16, 185, 129);
   doc.rect(0, 0, W, 3.5, "F");
 
-  // 2. Agency Header
+  // Header
   doc.setFillColor(16, 185, 129);
   doc.roundedRect(M, 44, 30, 30, 5, 5, "F");
   doc.setTextColor(5, 5, 5);
@@ -253,7 +301,6 @@ export async function downloadTapecutDocumentPdf(
   doc.setFontSize(8.5);
   doc.text(`Delhi, India  •  tapecut.info  •  ${TAPECUT_EMAIL}`, M + 40, 75);
 
-  // Right-Aligned Document Title
   doc.setTextColor(16, 185, 129);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
@@ -277,7 +324,7 @@ export async function downloadTapecutDocumentPdf(
   doc.setLineWidth(1);
   doc.line(M, 102, R, 102);
 
-  // 3. Billing Meta
+  // Billing Meta
   doc.setTextColor(136, 136, 136);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
@@ -312,7 +359,7 @@ export async function downloadTapecutDocumentPdf(
   doc.setFontSize(10);
   doc.text(payload.issueDate, R, 179, { align: "right" });
 
-  // 4. Deliverable Table
+  // Deliverable Table
   const tableTop = 210;
   doc.setFillColor(15, 15, 15);
   doc.setDrawColor(38, 38, 38);
@@ -344,7 +391,7 @@ export async function downloadTapecutDocumentPdf(
   doc.setDrawColor(38, 38, 38);
   doc.line(M, tableTop + 92, R, tableTop + 92);
 
-  // 5. Left Terms + Right Financial Summary Card
+  // Terms + Summary Card
   const summaryTop = 326;
 
   doc.setTextColor(136, 136, 136);
@@ -361,7 +408,7 @@ export async function downloadTapecutDocumentPdf(
   doc.setFontSize(9);
   if (receipt) {
     doc.text("• Payment verified by Tapecut Studios.", M, summaryTop + 34);
-    doc.text(`• Payment Channel: UPI (${TAPECUT_UPI_ID})`, M, summaryTop + 50);
+    doc.text("• Payment Channel: Direct UPI Transfer", M, summaryTop + 50);
     doc.text(
       payload.mode === "full_receipt"
         ? "• Account Status: Settled in full (INR 0.00 due)."
@@ -384,7 +431,6 @@ export async function downloadTapecutDocumentPdf(
     doc.text("• Paid receipt issued immediately on transfer.", M, summaryTop + 82);
   }
 
-  // Right Total Card
   const cardX = 296;
   const cardW = R - cardX;
   const cardH = 122;
@@ -415,9 +461,7 @@ export async function downloadTapecutDocumentPdf(
       : "Remaining Balance";
   doc.text(secondRowLabel, cardX + 18, summaryTop + 48);
   doc.text(
-    formatInr(
-      payload.mode === "full_receipt" ? 0 : payload.remainingAmount
-    ),
+    formatInr(payload.mode === "full_receipt" ? 0 : payload.remainingAmount),
     R - 16,
     summaryTop + 48,
     { align: "right" }
@@ -454,7 +498,7 @@ export async function downloadTapecutDocumentPdf(
     { align: "right" }
   );
 
-  // 6. Bottom Block: EITHER Payment Confirmed Box (Receipt) OR UPI QR Box (Invoice)
+  // Bottom Section: Receipt Stamp OR UPI QR + HTTPS Bridge Button
   const bottomTop = 482;
   const bottomH = 176;
   doc.setFillColor(15, 15, 15);
@@ -462,7 +506,6 @@ export async function downloadTapecutDocumentPdf(
   doc.roundedRect(M, bottomTop, R - M, bottomH, 8, 8, "FD");
 
   if (receipt) {
-    // Bold Emerald PAID Stamp Box
     doc.setFillColor(16, 185, 129);
     doc.roundedRect(M + 24, bottomTop + 26, 118, 34, 6, 6, "F");
     doc.setTextColor(5, 5, 5);
@@ -478,17 +521,13 @@ export async function downloadTapecutDocumentPdf(
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
-    doc.text(
-      "Payment Received & Confirmed",
-      M + 160,
-      bottomTop + 42
-    );
+    doc.text("Payment Received & Confirmed", M + 160, bottomTop + 42);
 
     doc.setTextColor(163, 163, 163);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
     doc.text(
-      "This document serves as an official digital payment receipt from Tapecut Studios.",
+      "Official digital payment receipt issued by Tapecut Studios.",
       M + 160,
       bottomTop + 58
     );
@@ -496,7 +535,6 @@ export async function downloadTapecutDocumentPdf(
     doc.setDrawColor(38, 38, 38);
     doc.line(M + 24, bottomTop + 82, R - 24, bottomTop + 82);
 
-    // Structured Receipt Grid
     doc.setFontSize(8.5);
     doc.setTextColor(136, 136, 136);
     doc.setFont("helvetica", "bold");
@@ -507,7 +545,7 @@ export async function downloadTapecutDocumentPdf(
     doc.setFontSize(10);
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "normal");
-    doc.text(`UPI (${TAPECUT_UPI_ID})`, M + 24, bottomTop + 125);
+    doc.text("Direct UPI Transfer", M + 24, bottomTop + 125);
     doc.text(
       payload.utrReference?.trim() || "Verified via UPI",
       M + 210,
@@ -526,7 +564,6 @@ export async function downloadTapecutDocumentPdf(
       bottomTop + 154
     );
   } else if (qrDataUrl) {
-    // High-Contrast White Box for 100% Scannable QR Code
     doc.setFillColor(255, 255, 255);
     doc.roundedRect(M + 20, bottomTop + 20, 136, 136, 6, 6, "F");
     doc.addImage(qrDataUrl, "PNG", M + 25, bottomTop + 25, 126, 126);
@@ -547,12 +584,12 @@ export async function downloadTapecutDocumentPdf(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.text(
-      "Scan this QR code with GPay, PhonePe, Paytm, or BHIM",
+      "Scan this QR code with GPay, PhonePe, Paytm, or BHIM,",
       infoX,
       bottomTop + 56
     );
     doc.text(
-      "to pay the exact milestone amount directly.",
+      "or tap the button below to launch your mobile UPI app.",
       infoX,
       bottomTop + 69
     );
@@ -560,11 +597,11 @@ export async function downloadTapecutDocumentPdf(
     doc.setTextColor(136, 136, 136);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
-    doc.text("UPI ID:", infoX, bottomTop + 95);
+    doc.text("PAYEE:", infoX, bottomTop + 95);
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
-    doc.text(TAPECUT_UPI_ID, infoX + 42, bottomTop + 95);
+    doc.text("Tapecut Studios (UPI)", infoX + 44, bottomTop + 95);
 
     doc.setTextColor(136, 136, 136);
     doc.setFont("helvetica", "bold");
@@ -575,24 +612,24 @@ export async function downloadTapecutDocumentPdf(
     doc.setFontSize(10.5);
     doc.text(formatInr(payload.currentAmount), infoX + 52, bottomTop + 114);
 
-    // Clickable Mobile UPI Button inside PDF (with proper %20 encoding)
+    // Real HTTPS button inside PDF — works across Chrome, WhatsApp, Adobe & iOS
     const btnX = infoX;
     const btnY = bottomTop + 128;
-    const btnW = 190;
+    const btnW = 205;
     const btnH = 28;
     doc.setFillColor(16, 185, 129);
     doc.roundedRect(btnX, btnY, btnW, btnH, 5, 5, "F");
 
     doc.setTextColor(5, 5, 5);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.text("PAY VIA UPI APP (MOBILE)", btnX + btnW / 2, btnY + 17.5, {
+    doc.setFontSize(9.5);
+    doc.text("PAY NOW VIA UPI APP", btnX + btnW / 2, btnY + 17.5, {
       align: "center",
     });
-    doc.link(btnX, btnY, btnW, btnH, { url: upiLink });
+    doc.link(btnX, btnY, btnW, btnH, { url: payBridgeUrl });
   }
 
-  // 7. Footer
+  // Footer
   doc.setDrawColor(38, 38, 38);
   doc.line(M, 722, R, 722);
 
@@ -608,12 +645,9 @@ export async function downloadTapecutDocumentPdf(
 
   doc.setTextColor(96, 96, 96);
   doc.setFontSize(8);
-  doc.text(
-    `tapecut.info  •  ${TAPECUT_EMAIL}  •  UPI: ${TAPECUT_UPI_ID}`,
-    W / 2,
-    759,
-    { align: "center" }
-  );
+  doc.text(`tapecut.info  •  ${TAPECUT_EMAIL}`, W / 2, 759, {
+    align: "center",
+  });
 
   const prefix = receipt ? "Receipt" : "Invoice";
   const safeClient = (payload.clientName || "Client")

@@ -2,9 +2,12 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Tapecut Studios // Client Invoice & UPI Settlement",
-  description:
-    "Official Tapecut Studios client billing portal with 50% advance UPI payment, instant PDF invoice download, and automated receipt confirmation.",
+  title: "Restricted Workspace",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+  },
 };
 
 export default function InvoiceLayout({
