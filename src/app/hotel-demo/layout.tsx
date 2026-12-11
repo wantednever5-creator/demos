@@ -42,37 +42,42 @@ export default function HotelDemoLayout({
 }) {
   return (
     <div
-      className={`${cinzel.variable} ${cormorant.variable} ${jakarta.variable} [--font-serif:var(--font-hd-serif)] [--font-sans:var(--font-hd-sans)] min-h-screen flex flex-col bg-[#FAF8F5] text-[#1A1816] font-sans antialiased selection:bg-[#AD8B3A] selection:text-white`}
+      className={`${cinzel.variable} ${cormorant.variable} ${jakarta.variable} [--font-serif:var(--font-hd-serif)] [--font-sans:var(--font-hd-sans)] min-h-screen flex flex-col bg-white text-[#1A1816] font-sans antialiased selection:bg-[#AD8B3A] selection:text-white`}
     >
+      <style>{`
+        .hd-no-scrollbar::-webkit-scrollbar { display: none; }
+        .hd-no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
+
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
 
-      {/* Mobile Luxury Bottom Bar (Inspired by Taj Mobile Bar) */}
+      {/* Minimal Architectural Mobile Bottom Bar */}
       <nav
         aria-label="Mobile quick actions"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#12110F]/95 backdrop-blur-lg border-t border-[#AD8B3A]/30 grid grid-cols-3 shadow-[0_-12px_30px_rgba(0,0,0,0.28)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0E0D0B]/95 backdrop-blur-md border-t border-white/15 grid grid-cols-3"
       >
         <Link
           href="/hotel-demo/rooms"
-          className="py-3 flex flex-col items-center justify-center gap-1 text-[10px] tracking-[0.18em] uppercase text-white/80 hover:text-[#D4AF63] border-r border-white/10 transition-colors"
+          className="py-3 flex flex-col items-center justify-center gap-1 text-[9px] tracking-[0.22em] uppercase text-white/80 hover:text-[#E5C987] border-r border-white/10 transition-colors"
         >
-          <BedDouble className="w-4 h-4 text-[#D4AF63]" />
+          <BedDouble className="w-3.5 h-3.5 text-[#D4AF63] stroke-[1.5]" />
           Suites
         </Link>
         <Link
           href="/hotel-demo/dining"
-          className="py-3 flex flex-col items-center justify-center gap-1 text-[10px] tracking-[0.18em] uppercase text-white/80 hover:text-[#D4AF63] border-r border-white/10 transition-colors"
+          className="py-3 flex flex-col items-center justify-center gap-1 text-[9px] tracking-[0.22em] uppercase text-white/80 hover:text-[#E5C987] border-r border-white/10 transition-colors"
         >
-          <Sparkles className="w-4 h-4 text-[#D4AF63]" />
+          <Sparkles className="w-3.5 h-3.5 text-[#D4AF63] stroke-[1.5]" />
           Dining
         </Link>
         <Link
           href="/hotel-demo/book"
-          className="py-3 bg-[#AD8B3A] active:bg-[#96762D] flex flex-col items-center justify-center gap-1 text-[10px] font-bold tracking-[0.18em] uppercase text-[#12110F] transition-colors"
+          className="py-3 bg-[#AD8B3A] active:bg-[#96762C] flex flex-col items-center justify-center gap-1 text-[9px] font-semibold tracking-[0.22em] uppercase text-white transition-colors"
         >
-          <Calendar className="w-4 h-4" />
-          Book Stay
+          <Calendar className="w-3.5 h-3.5 stroke-[1.75]" />
+          Book A Stay
         </Link>
       </nav>
     </div>

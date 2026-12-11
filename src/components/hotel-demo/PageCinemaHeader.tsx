@@ -4,10 +4,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import CinematicReel from "@/components/hotel-demo/CinematicReel";
-import {
-  HERO_CINEMA_SCENES,
-  HOTEL_MEDIA,
-} from "@/lib/hotelDemoData";
+import { HERO_CINEMA_SCENES, HOTEL_MEDIA } from "@/lib/hotelDemoData";
 
 interface PageCinemaHeaderProps {
   eyebrow: string;
@@ -27,8 +24,7 @@ export default function PageCinemaHeader({
   children,
 }: PageCinemaHeaderProps) {
   return (
-    <section className="relative min-h-[54vh] sm:min-h-[60vh] flex items-end pt-28 pb-12 sm:pb-16 overflow-hidden bg-[#12110F]">
-      {/* Seamless Looped Video + Ken Burns Fallback */}
+    <section className="relative min-h-[48vh] sm:min-h-[56vh] flex items-end pt-28 pb-12 sm:pb-16 overflow-hidden bg-[#0E0D0B]">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -42,45 +38,45 @@ export default function PageCinemaHeader({
         />
       </motion.div>
 
-      {/* Soft Bottom Fade Into Warm Ivory (#FAF8F5) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF8F5] via-[#FAF8F5]/35 to-transparent" />
+      {/* Clean Dark Cinematic Gradient (No muddy beige fade) */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0D0B]/90 via-[#0E0D0B]/30 to-transparent" />
 
-      <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-5">
+      <div className="relative z-10 max-w-[1360px] mx-auto w-full px-5 sm:px-6 lg:px-10 space-y-5">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: EASE_LUXURY }}
           className="max-w-3xl space-y-3"
         >
           <div className="flex items-center gap-3">
             <span className="w-8 h-[1px] bg-[#D4AF63]" />
-            <span className="text-[10px] sm:text-xs uppercase tracking-[0.28em] font-semibold text-[#E5C987]">
+            <span className="text-[10px] uppercase tracking-[0.28em] font-medium text-[#E5C987]">
               {eyebrow}
             </span>
           </div>
 
           <h1
-            className="text-3xl sm:text-5xl lg:text-6xl uppercase tracking-[0.06em] text-white leading-[1.08] drop-shadow-xs"
+            className="text-3xl sm:text-5xl lg:text-[56px] font-normal uppercase tracking-[0.06em] text-white leading-[1.12]"
             style={{ fontFamily: "var(--font-hd-display), serif" }}
           >
-            {title}{" "}
+            {title}
             {italicAccent && (
-              <span className="font-serif italic normal-case tracking-normal text-[#E5C987]">
+              <span className="block font-serif italic normal-case tracking-normal text-[#E5C987] text-3xl sm:text-5xl mt-1">
                 {italicAccent}
               </span>
             )}
           </h1>
 
-          <p className="text-xs sm:text-base text-white/85 max-w-2xl leading-relaxed font-light">
+          <p className="text-xs sm:text-sm text-white/80 max-w-xl leading-relaxed font-light">
             {subtitle}
           </p>
         </motion.div>
 
         {children && (
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.15, ease: EASE_LUXURY }}
+            transition={{ duration: 0.55, delay: 0.14, ease: EASE_LUXURY }}
             className="pt-2"
           >
             {children}
